@@ -2,6 +2,18 @@
 
 NeptuneAudio, woldan wno91x xafterman xaeonn. Copyright 2026. All rights reserved.
 
+## 1.3.0
+
+- Lightning: branching arcs drawn as lightning, so shader packs make them glow, and blue white sparks where it hits
+- Thunder waits for the speed of sound, 0.3 to 2 seconds, with a crack and thump close by and a rumble far away
+- Explosions: shock ring, heat flash, embers and a boom that echoes with distance
+- Camera shake for close lightning, explosions, hard landings, the Ender Dragon and the Warden
+- Sword swing, bow creak, shield block, chainmail and plate armor while running, arrows that whiz past
+- Elytra wind that rises with speed, mist at cloud height
+- Falling leaves, fireflies, desert dust, Nether embers, End dust, cold breath, boat spray and cave drips
+- Settings file is now `config/neptune_client.json`, the old `neptune_audio.json` is read once
+- Settings screen uses three columns when there is room
+
 ## 1.2.0
 
 - Runs on Fabric 1.14 to 26.4.1, Forge 1.17 to 26.4.1 and NeoForge 1.20.2 to 26.4.1, one jar per version range

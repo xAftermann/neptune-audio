@@ -27,8 +27,29 @@ public final class SoundSwap {
         if (game.level == null || game.player == null || !"minecraft".equals(Compat.namespace(sound))) {
             return false;
         }
+        if (Storm.again(sound)) {
+            return false;
+        }
         String path = Compat.path(sound);
         switch (path) {
+            case "entity.lightning_bolt.thunder":
+                return Storm.bolt(sound, true);
+            case "entity.lightning_bolt.impact":
+                return Storm.bolt(sound, false);
+            case "entity.generic.explode":
+                return Storm.blast(sound);
+            case "item.shield.block":
+                Storm.shield(sound);
+                return false;
+            case "entity.ender_dragon.growl":
+                Storm.roar(sound, 0.45F, 160.0);
+                return false;
+            case "entity.warden.attack_impact":
+                Storm.roar(sound, 0.5F, 12.0);
+                return false;
+            case "entity.warden.sonic_boom":
+                Storm.roar(sound, 0.7F, 24.0);
+                return false;
             case "item.flintandsteel.use":
                 if (!Config.Toggle.FLINT.on()) {
                     return false;

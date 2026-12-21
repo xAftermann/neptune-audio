@@ -480,5 +480,209 @@
         "attenuation_distance": 7
       }
     ]
+  },
+  "storm.crack": {
+    "subtitle": "subtitles.neptuneaudio.storm.crack",
+    "sounds": [
+      {
+        "name": "neptuneaudio:storm/crack1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "neptuneaudio:storm/crack2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "neptuneaudio:storm/crack3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "storm.thump": {
+    "subtitle": "subtitles.neptuneaudio.storm.thump",
+    "sounds": [
+      {
+        "name": "neptuneaudio:storm/thump1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "neptuneaudio:storm/thump2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "storm.rumble": {
+    "subtitle": "subtitles.neptuneaudio.storm.rumble",
+    "sounds": [
+      {
+        "name": "neptuneaudio:storm/rumble1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "neptuneaudio:storm/rumble2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "neptuneaudio:storm/rumble3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "blast.near": {
+    "subtitle": "subtitles.neptuneaudio.blast.near",
+    "sounds": [
+      {
+        "name": "neptuneaudio:blast/near1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "neptuneaudio:blast/near2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "neptuneaudio:blast/near3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "blast.far": {
+    "subtitle": "subtitles.neptuneaudio.blast.far",
+    "sounds": [
+      {
+        "name": "neptuneaudio:blast/far1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "neptuneaudio:blast/far2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "cave.drip": {
+    "subtitle": "subtitles.neptuneaudio.cave.drip",
+    "sounds": [
+      {
+        "name": "neptuneaudio:cave/drip1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:cave/drip2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:cave/drip3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "neptuneaudio:cave/drip4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "combat.swing": {
+    "subtitle": "subtitles.neptuneaudio.combat.swing",
+    "sounds": [
+      {
+        "name": "neptuneaudio:combat/swing1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:combat/swing2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:combat/swing3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "combat.bow": {
+    "subtitle": "subtitles.neptuneaudio.combat.bow",
+    "sounds": [
+      {
+        "name": "neptuneaudio:combat/bow1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:combat/bow2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "combat.shield": {
+    "subtitle": "subtitles.neptuneaudio.combat.shield",
+    "sounds": [
+      {
+        "name": "neptuneaudio:combat/shield1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:combat/shield2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:combat/shield3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "combat.chain": {
+    "subtitle": "subtitles.neptuneaudio.combat.chain",
+    "sounds": [
+      {
+        "name": "neptuneaudio:combat/chain1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "neptuneaudio:combat/chain2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "neptuneaudio:combat/chain3",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "combat.plate": {
+    "subtitle": "subtitles.neptuneaudio.combat.plate",
+    "sounds": [
+      {
+        "name": "neptuneaudio:combat/plate1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "neptuneaudio:combat/plate2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "neptuneaudio:combat/plate3",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "combat.whiz": {
+    "subtitle": "subtitles.neptuneaudio.combat.whiz",
+    "sounds": [
+      {
+        "name": "neptuneaudio:combat/whiz1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:combat/whiz2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "neptuneaudio:combat/whiz3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "elytra.wind": {
+    "sounds": [
+      {
+        "name": "neptuneaudio:elytra/wind",
+        "attenuation_distance": 16
+      }
+    ]
   }
 }

@@ -19,6 +19,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.client.player.AbstractClientPlayer;
 import java.util.function.Predicate;
 import net.minecraft.world.level.Level;
@@ -47,6 +48,9 @@ import net.minecraft.world.level.material.FogType;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.biome.Biome;
+//? if <1.16
+//~ import net.minecraft.world.level.dimension.DimensionType;
+//? end
 //? if >=1.21.2
 //~ import net.minecraft.server.level.ParticleStatus;
 //? else
@@ -246,6 +250,29 @@ public final class Compat {
 
     public static BlockPos pos(Vec3 at) {
         return pos(at.x, at.y, at.z);
+    }
+
+    public static final int OVERWORLD = 0;
+    public static final int NETHER = 1;
+    public static final int END = 2;
+
+    /** NETHER, END, or OVERWORLD for the Overworld and every world of other mods. */
+    public static int dimension(Level level) {
+        //? if >=1.16
+        return level.dimension() == Level.NETHER ? NETHER : level.dimension() == Level.END ? END : OVERWORLD;
+        //? else
+        //~ DimensionType type = level.dimension.getType();
+        //~ return type == DimensionType.NETHER ? NETHER : type == DimensionType.THE_END ? END : OVERWORLD;
+        //? end
+    }
+
+    /** True from the first swing of the arm until it is back. */
+    public static boolean swinging(LivingEntity entity) {
+        //? if >=26.3
+        //~ return entity.isSwinging();
+        //? else
+        return entity.swinging;
+        //? end
     }
 
     /** True when the block at this spot stops whatever moves into it. */

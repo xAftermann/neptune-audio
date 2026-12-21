@@ -20,7 +20,7 @@ import net.minecraft.client.gui.GuiGraphics;
 /** Switches and volumes, opened from the music and sound options of the game. */
 public final class SettingsScreen extends Screen {
     private static final int WIDE = 150;
-    private static final int ROW = 22;
+    private static final int ROW = 21;
 
     private final Screen before;
 
@@ -48,7 +48,7 @@ public final class SettingsScreen extends Screen {
             add(new Slider(x(i), y(i), dial));
             i++;
         }
-        add(Compat.button(width / 2 - 100, Math.min(y(i + 1) + 8, height - 24), 200, 20, I18n.get("gui.done"), b -> onClose()));
+        add(Compat.button(width / 2 - 100, Math.min(first() + rows() * ROW + 6, height - 22), 200, 20, I18n.get("gui.done"), b -> onClose()));
     }
 
     private void add(Button button) {
@@ -71,16 +71,31 @@ public final class SettingsScreen extends Screen {
         return name(toggle.key) + ": " + I18n.get(toggle.on() ? "options.on" : "options.off");
     }
 
+    // Three columns where they fit, two on a narrow window
+    private int columns() {
+        return width >= 3 * WIDE + 20 ? 3 : 2;
+    }
+
+    private int rows() {
+        int all = Config.Toggle.values().length + Config.Dial.values().length;
+        return (all + columns() - 1) / columns();
+    }
+
     private int x(int i) {
-        return width / 2 + (i % 2 == 0 ? -WIDE - 4 : 4);
+        int n = columns();
+        return width / 2 - (n * WIDE + (n - 1) * 6) / 2 + i % n * (WIDE + 6);
     }
 
     private int y(int i) {
-        return Math.max(26, height / 2 - 104) + i / 2 * ROW;
+        return first() + i / columns() * ROW;
+    }
+
+    private int first() {
+        return Math.max(24, height / 2 - (rows() * ROW + 28) / 2);
     }
 
     private int top() {
-        return Math.max(26, height / 2 - 104) - 16;
+        return first() - 14;
     }
 
     private static String name(String key) {

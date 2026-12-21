@@ -17,7 +17,10 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.Properties;
 
-/** Settings from config/neptune_audio.json. A change of the file works in the running game, no restart needed. */
+/**
+ * Settings from config/neptune_client.json. A change of the file works in the running game, no restart needed.
+ * Up to 1.2.0 the file was called neptune_audio.json, it is read once when the new one is missing and then left alone.
+ */
 public final class Config {
     /** Features that can be switched off one by one. */
     public enum Toggle {
@@ -29,7 +32,17 @@ public final class Config {
         SEA("sea"),
         FOOTPRINTS("footprints"),
         PORTAL("portal"),
-        DAMAGE("damage");
+        DAMAGE("damage"),
+        LIGHTNING("lightning"),
+        THUNDER_DELAY("thunderDelay"),
+        PARTICLES("biomeParticles"),
+        SPRAY("boatSpray"),
+        BREATH("breath"),
+        DRIPS("caveDrips"),
+        EXPLOSIONS("explosions"),
+        SHAKE("cameraShakeEnabled"),
+        COMBAT("combatSounds"),
+        ELYTRA("elytraWind");
 
         final String key;
         private volatile boolean on = true;
@@ -54,6 +67,9 @@ public final class Config {
         SEA("seaVolume", 0.0F, 2.0F, 1.0F),
         PORTAL("portalVolume", 0.0F, 2.0F, 1.0F),
         DAMAGE("damageVolume", 0.0F, 2.0F, 1.0F),
+        STORM("stormVolume", 0.0F, 2.0F, 1.0F),
+        COMBAT("combatVolume", 0.0F, 2.0F, 1.0F),
+        SHAKE("cameraShakeIntensity", 0.0F, 2.0F, 1.0F),
         WATER("waterStrength", 0.0F, 1.0F, 1.0F),
         PRINTS("footprintSeconds", 5.0F, 60.0F, 15.0F);
 
@@ -82,7 +98,8 @@ public final class Config {
 
     private static final int CHECK_TICKS = 40;
     private static final Path FOLDER = Platform.configDir();
-    private static final Path FILE = FOLDER.resolve("neptune_audio.json");
+    private static final Path FILE = FOLDER.resolve("neptune_client.json");
+    private static final Path BEFORE = FOLDER.resolve("neptune_audio.json");
     private static FileTime seen;
     private static int ticks;
 
@@ -90,18 +107,21 @@ public final class Config {
     }
 
     static void load() {
-        if (Files.notExists(FILE)) {
-            takeOver();
+        if (Files.exists(FILE)) {
+            read(FILE);
+        } else if (Files.exists(BEFORE)) {
+            read(BEFORE);
             save();
         } else {
-            read();
+            takeOver();
+            save();
         }
     }
 
     /** Reads the file again as soon as an editor saved it. */
     static void tick() {
         if (++ticks % CHECK_TICKS == 0 && Files.exists(FILE) && !changed().equals(seen)) {
-            read();
+            read(FILE);
             NeptuneAudio.LOG.info("Read {} again", FILE.getFileName());
         }
     }
@@ -126,10 +146,10 @@ public final class Config {
         seen = changed();
     }
 
-    private static void read() {
+    private static void read(Path from) {
         seen = changed();
-        boolean complete = true;
-        try (Reader in = Files.newBufferedReader(FILE)) {
+        boolean complete = from.equals(FILE);
+        try (Reader in = Files.newBufferedReader(from)) {
             //? if >=1.18
         JsonObject json = JsonParser.parseReader(in).getAsJsonObject();
         //? else
@@ -148,7 +168,7 @@ public final class Config {
         } catch (IOException | JsonParseException | IllegalStateException | UnsupportedOperationException
                 | NumberFormatException e) {
             // The file stays as it is, so nobody loses settings to a missing comma
-            NeptuneAudio.LOG.warn("{} has a mistake: {}", FILE, e.getMessage());
+            NeptuneAudio.LOG.warn("{} has a mistake: {}", from, e.getMessage());
             return;
         }
         if (!complete) {

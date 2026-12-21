@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import woldan.neptuneaudio.Footprints;
+import woldan.neptuneaudio.Glow;
 //? if >=1.21.3
 //~ import net.minecraft.client.renderer.culling.Frustum;
 //? end
@@ -29,12 +30,14 @@ abstract class DebugRendererMixin {
     //~ private void neptune$footprints(PoseStack stack, Frustum frustum, MultiBufferSource.BufferSource buffers, double x,
     //~         double y, double z, CallbackInfo ci) {
     //~     Footprints.render(stack, buffers);
+    //~     Glow.render(stack, buffers);
     //~ }
     //? else
     @Inject(method = "render", at = @At("HEAD"))
     private void neptune$footprints(PoseStack stack, MultiBufferSource.BufferSource buffers, double x, double y, double z,
             CallbackInfo ci) {
         Footprints.render(stack, buffers);
+        Glow.render(stack, buffers);
     }
     //? end
 }

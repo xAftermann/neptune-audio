@@ -64,6 +64,32 @@ final class Sounds {
         }
     }
 
+    /** Heard at any distance from where it happens, the caller sets the volume. Thunder and blasts. */
+    static SoundInstance far(SoundEvent event, SoundSource source, float volume, float pitch, double x, double y,
+            double z) {
+        float loud = Num.clamp(volume, 0.0F, 1.0F);
+        //? if >=1.19
+        return new SimpleSoundInstance(Compat.id(event), source, loud, vary(pitch), RandomSource.create(RANDOM.nextLong()),
+                false, 0, SoundInstance.Attenuation.NONE, x, y, z, false);
+        //? elif >=1.16
+        //~ return new SimpleSoundInstance(Compat.id(event), source, loud, vary(pitch), false, 0,
+        //~         SoundInstance.Attenuation.NONE, x, y, z, false);
+        //? else
+        //~ return new SimpleSoundInstance(Compat.id(event), source, loud, vary(pitch), false, 0,
+        //~         SoundInstance.Attenuation.NONE, (float) x, (float) y, (float) z, false);
+        //? end
+    }
+
+    /** Ticks that a sound needs to cover this many blocks, at 343 blocks a second. */
+    static int travel(double blocks) {
+        return (int) Math.round(blocks * 20.0 / 343.0);
+    }
+
+    /** The volume of an instance is only known once the game picked its file, so nothing here asks for it. */
+    static void play(SoundInstance sound, int delay) {
+        start(sound, delay);
+    }
+
     private static float vary(float pitch) {
         return Num.clamp(pitch * (0.94F + 0.12F * RANDOM.nextFloat()), 0.5F, 2.0F);
     }

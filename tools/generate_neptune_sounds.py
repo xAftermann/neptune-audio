@@ -1,7 +1,7 @@
 # Neptune Shader
 # woldan wno91x xafterman xaeonn
 # Copyright 2026. All rights reserved.
-"""Builds the fire, sea, portal, dive and damage sounds of NeptuneAudio from sine waves and noise, no recordings.
+"""Builds the fire, sea, portal, dive, damage, storm, blast, cave and combat sounds of NeptuneAudio from sine waves and noise, no recordings.
 
 python tools/generate_neptune_sounds.py [--wav FOLDER] [name ...]
 
@@ -591,6 +591,155 @@ def hurtmagic(rng):
 # ---------- list ----------
 
 # name: (builder, how many, peak, range in blocks, kind)
+# ---------- storm and blast ----------
+
+def stormcrack(rng):
+    """The air tears right where the bolt went down, a whip of noise that falls apart into crackles."""
+    out = silence(1.6)
+    n = len(out)
+    add(out, shape(band(noise(rng, n), 1500, 12000), lambda t: fall(t, 0.0003, 0.045)), 0, 1.0)
+    add(out, shape(band(noise(rng, n), 300, 3000), lambda t: fall(t, 0.001, 0.18)), 0.004, 0.7)
+    # Metal ring of the strike, the iron in the air
+    add(out, ping(rng.uniform(1900, 2400), 0.05, ((1, 0.25), (1.63, 0.2), (2.41, 0.12))), 0.002)
+    at = 0.03
+    for _ in range(40):
+        at += rng.expovariate(1 / 0.025)
+        add(out, click(rng, rng.uniform(1500, 7000), rng.uniform(0.003, 0.012)), at, 0.55 * math.exp(-at / 0.5) * rng.uniform(0.3, 1))
+    return drive(level(out), 1.4)
+
+
+def stormthump(rng):
+    """The pressure wave under the crack, felt more than heard."""
+    out = silence(1.8)
+    n = len(out)
+    add(out, tone(1.6, lambda t: 34 + 40 * math.exp(-t / 0.08), lambda t: fall(t, 0.004, 0.35), 0.4), 0, 1.0)
+    add(out, shape(band(noise(rng, n), 30, 220), lambda t: fall(t, 0.003, 0.4)), 0, 0.8)
+    return room(level(out), 1.2, 0.25)
+
+
+def stormrumble(rng):
+    """Thunder from far away: the sound of every part of the bolt comes at another time and the land throws it back."""
+    long = 5.5
+    out = silence(long)
+    n = len(out)
+    deep = band(noise(rng, n), 25, 180)
+    roll = level(lowpass(noise(rng, n), 3))
+    add(out, [x * (0.55 + 0.45 * max(r, -0.5)) * swell(i / RATE, 0, 0.35, long) for i, (x, r) in enumerate(zip(deep, roll))], 0, 1.0)
+    for _ in range(7):
+        at = rng.uniform(0.05, 2.8)
+        burst = shape(band(noise(rng, int(1.2 * RATE)), 40, 420), lambda t: fall(t, 0.03, 0.25))
+        add(out, burst, at, rng.uniform(0.3, 0.8))
+    return lowpass(room(level(out), 2.5, 0.35), 900)
+
+
+def blastnear(rng):
+    """A blast in the same room: a hard punch, flying dirt and the ground that shakes back."""
+    out = silence(2.0)
+    n = len(out)
+    add(out, shape(band(noise(rng, n), 60, 5000), lambda t: fall(t, 0.0008, 0.12)), 0, 1.2)
+    add(out, tone(1.5, lambda t: 38 + 70 * math.exp(-t / 0.05), lambda t: fall(t, 0.002, 0.3), 0.5), 0, 1.1)
+    for _ in range(45):
+        add(out, click(rng, rng.uniform(800, 4000), rng.uniform(0.004, 0.02)), 0.08 + rng.expovariate(1 / 0.35), rng.uniform(0.04, 0.2))
+    return room(drive(level(out), 2.0), 1.4, 0.3)
+
+
+def blastfar(rng):
+    """The same blast across a valley: no punch left, a dull boom and its echo off the hills."""
+    out = silence(4.0)
+    n = len(out)
+    boom = shape(band(noise(rng, n), 30, 400), lambda t: fall(t, 0.01, 0.4))
+    add(out, boom, 0, 1.0)
+    add(out, tone(1.5, lambda t: 42 + 30 * math.exp(-t / 0.1), lambda t: fall(t, 0.006, 0.4)), 0, 0.7)
+    for k in range(3):
+        add(out, lowpass(boom, 300 - 70 * k), 0.45 + 0.6 * k + rng.uniform(0, 0.15), 0.4 / (1 + k))
+    return lowpass(room(level(out), 2.2, 0.3), 700)
+
+
+def cavedrip(rng):
+    """One drop lands in a pool deep in the cave, the stone carries it away."""
+    out = silence(1.8)
+    freq = rng.uniform(900, 1500)
+    add(out, tone(0.06, lambda t: freq * (1 + 6 * t), lambda t: fall(t, 0.0008, 0.012)), 0, 1.0)
+    add(out, click(rng, 3000, 0.006), 0, 0.4)
+    return room(out, 1.6, 0.9, 0.0)
+
+
+# ---------- combat ----------
+
+def combatswing(rng):
+    """A blade cuts the air close by."""
+    long = 0.32
+    out = silence(long)
+    n = len(out)
+    top = rng.uniform(0.08, 0.12)
+    add(out, shape(sweep(noise(rng, n), lambda t: 500 + 2600 * swell(t, 0, top, long), 0.5), lambda t: swell(t, 0, top, long)), 0, 1.0)
+    return out
+
+
+def combatbow(rng):
+    """Wood and string tighten under the pull."""
+    out = silence(1.0)
+    at = 0.0
+    while at < 0.85:
+        add(out, click(rng, rng.uniform(500, 1100), rng.uniform(0.006, 0.014)), at, rng.uniform(0.25, 0.6) * min(1, at * 3 + 0.3))
+        at += rng.uniform(0.018, 0.05)
+    string = rng.uniform(180, 230)
+    add(out, tone(0.9, lambda t: string * (1 + 0.15 * t), lambda t: swell(t, 0, 0.5, 0.9) * 0.3, 0.6), 0, 0.5)
+    return lowpass(out, 3200)
+
+
+def combatshield(rng):
+    """Wood and iron take the blow."""
+    out = silence(0.7)
+    n = len(out)
+    add(out, thump(rng, 90, 0.4, 1.0))
+    add(out, shape(band(noise(rng, n), 200, 2500), lambda t: fall(t, 0.001, 0.05)), 0, 0.9)
+    add(out, ping(rng.uniform(700, 900), 0.08, ((1, 0.3), (2.3, 0.2), (3.9, 0.1))), 0.002)
+    return drive(level(out), 1.4)
+
+
+def combatchain(rng):
+    """Rings of chainmail shift against each other in one step."""
+    out = silence(0.35)
+    for _ in range(14):
+        at = rng.expovariate(1 / 0.05)
+        add(out, ping(rng.uniform(3500, 7500), 0.012, ((1, 0.5), (1.4, 0.3))), at, rng.uniform(0.2, 0.6))
+        add(out, click(rng, rng.uniform(4000, 9000), 0.004), at, rng.uniform(0.1, 0.3))
+    return out
+
+
+def combatplate(rng):
+    """Plates of armor knock in one step."""
+    out = silence(0.4)
+    for k in range(rng.randint(2, 3)):
+        at = 0.03 * k + rng.uniform(0, 0.01)
+        add(out, ping(rng.uniform(1100, 1700), 0.04, ((1, 0.4), (2.76, 0.3), (5.4, 0.15))), at, 0.8 - 0.2 * k)
+        add(out, click(rng, 2500, 0.008), at, 0.3)
+    return out
+
+
+def combatwhiz(rng):
+    """An arrow passes the ear: the pitch drops as it goes by."""
+    long = 0.45
+    out = silence(long)
+    n = len(out)
+    mid = rng.uniform(0.18, 0.22)
+    add(out, shape(sweep(noise(rng, n), lambda t: 2200 if t < mid else 2200 - 1300 * min((t - mid) / 0.15, 1), 0.12),
+                   lambda t: swell(t, 0, mid, long)), 0, 1.0)
+    add(out, tone(long, lambda t: 420 if t < mid else 300, lambda t: swell(t, 0, mid, long) * 0.25, 0.4), 0, 1.0)
+    return out
+
+
+def elytrawind(rng):
+    """Wind around the head at speed, a loop. The game raises its pitch with the speed."""
+    long = 8.0
+    n = int(long * RATE)
+    body = band(noise(rng, n), 120, 900, True)
+    whistle = band(noise(rng, n), 1200, 3200, True)
+    gust = level(lowpass(noise(rng, n), 0.8, True))
+    return [0.8 * a * (0.7 + 0.3 * g) + 0.18 * b * max(g, 0.0) for a, b, g in zip(body, whistle, gust)]
+
+
 SOUNDS = {
     "water/plunge": (plunge, 3, 0.95, 40, ""),
     "water/grain": (grain, 3, 0.8, 24, ""),
@@ -621,6 +770,19 @@ SOUNDS = {
     "hurt/poison": (hurtpoison, 2, 0.8, 16, ""),
     "hurt/wither": (hurtwither, 2, 0.85, 16, ""),
     "hurt/magic": (hurtmagic, 2, 0.8, 16, ""),
+    "storm/crack": (stormcrack, 3, 0.95, 64, ""),
+    "storm/thump": (stormthump, 2, 0.95, 64, ""),
+    "storm/rumble": (stormrumble, 3, 0.85, 64, ""),
+    "blast/near": (blastnear, 3, 0.95, 48, ""),
+    "blast/far": (blastfar, 2, 0.85, 64, ""),
+    "cave/drip": (cavedrip, 4, 0.6, 24, ""),
+    "combat/swing": (combatswing, 3, 0.7, 16, ""),
+    "combat/bow": (combatbow, 2, 0.6, 16, ""),
+    "combat/shield": (combatshield, 3, 0.85, 16, ""),
+    "combat/chain": (combatchain, 3, 0.55, 12, ""),
+    "combat/plate": (combatplate, 3, 0.55, 12, ""),
+    "combat/whiz": (combatwhiz, 3, 0.8, 16, ""),
+    "elytra/wind": (elytrawind, 1, 0.7, 16, "loop"),
 }
 
 

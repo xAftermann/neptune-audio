@@ -27,6 +27,7 @@ final class Loop {
     private final float step;
     private Voice voice;
     private float goal;
+    private float tone = 1.0F;
     private double goalX;
     private double goalY;
     private double goalZ;
@@ -57,6 +58,12 @@ final class Loop {
         }
     }
 
+    /** The same with a pitch that glides as well, 1 plays the sound as it is. */
+    void aim(float volume, float pitch) {
+        tone = Num.clamp(pitch, 0.5F, 2.0F);
+        aim(volume);
+    }
+
     /** Starts a sound that ends by itself. */
     void once(float volume) {
         goal = Num.clamp(volume, 0.0F, 1.0F);
@@ -85,6 +92,7 @@ final class Loop {
             //~ super(event, Loop.this.source);
             //? end
             this.volume = loud;
+            this.pitch = tone;
             this.looping = endless;
             this.relative = !placed;
             this.attenuation = placed ? SoundInstance.Attenuation.LINEAR : SoundInstance.Attenuation.NONE;
@@ -114,6 +122,7 @@ final class Loop {
         @Override
         public void tick() {
             volume = Num.lerp(step, volume, goal);
+            pitch = Num.lerp(step, pitch, tone);
             if (placed) {
                 move(Num.lerp(0.2, x, goalX), Num.lerp(0.2, y, goalY), Num.lerp(0.2, z, goalZ));
             }

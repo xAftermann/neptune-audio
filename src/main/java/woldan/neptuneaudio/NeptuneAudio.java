@@ -64,9 +64,17 @@ public final class NeptuneAudio implements ClientModInitializer {
         if (game.level != world) {
             world = game.level;
             Foam.clear();
+            Glow.clear();
+            Shake.clear();
+            Storm.clear();
+            Atmosphere.clear();
+            Combat.clear();
         }
+        Combat.tick(game);
+        Atmosphere.tick(game);
         if (world != null && !game.isPaused()) {
             Foam.tick(world);
+            Shake.tick();
         }
     }
 }

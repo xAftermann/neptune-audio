@@ -99,6 +99,75 @@ final class Foam {
         }
     }
 
+    /** Blue white sparks where a bolt hits the ground. */
+    static void electric(double x, double y, double z) {
+        Random random = RANDOM;
+        int count = amount(26.0F + random.nextInt(10));
+        for (int i = 0; i < count; i++) {
+            double turn = random.nextDouble() * Num.TWO_PI;
+            double out = 0.12 + 0.32 * random.nextDouble();
+            float cold = random.nextFloat();
+            dot(x, y + 0.1, z, Math.cos(turn) * out, 0.1 + 0.4 * random.nextDouble(), Math.sin(turn) * out,
+                    0.75F + 0.25F * cold, 0.85F + 0.15F * cold, 1.0F, 0.3F + 0.3F * random.nextFloat(), 4 + random.nextInt(8));
+        }
+    }
+
+    /** Glowing embers thrown out of a blast. */
+    static void embers(double x, double y, double z, float power) {
+        Random random = RANDOM;
+        int count = amount(18.0F + 30.0F * power);
+        for (int i = 0; i < count; i++) {
+            double turn = random.nextDouble() * Num.TWO_PI;
+            double out = (0.15 + 0.5 * random.nextDouble()) * (0.5 + power);
+            float heat = random.nextFloat();
+            dot(x, y + 0.5, z, Math.cos(turn) * out, 0.15 + 0.55 * random.nextDouble(), Math.sin(turn) * out,
+                    1.0F, 0.45F + 0.4F * heat, 0.12F + 0.25F * heat * heat, 0.3F + 0.35F * random.nextFloat(),
+                    12 + random.nextInt(18));
+        }
+    }
+
+    /** One glowing dot. The game draws these sparks at full brightness, a shader pack lets them bloom. */
+    static Particle dot(double x, double y, double z, double sx, double sy, double sz, float red, float green,
+            float blue, float size, int life) {
+        Particle spark = spawn(ParticleTypes.FIREWORK, x, y, z);
+        if (spark != null) {
+            Compat.speed(spark, sx, sy, sz);
+            spark.scale(size);
+            Compat.color(spark, red, green, blue);
+            spark.setLifetime(life);
+        }
+        return spark;
+    }
+
+    /** A soft puff of vapor, dust or spray that drifts and fades. */
+    static Particle puff(double x, double y, double z, double sx, double sy, double sz, float red, float green,
+            float blue, float size, int life) {
+        Particle puff = spawn(ParticleTypes.CLOUD, x, y, z);
+        if (puff != null) {
+            Compat.speed(puff, sx, sy, sz);
+            puff.scale(size);
+            Compat.color(puff, red, green, blue);
+            puff.setLifetime(life);
+        }
+        return puff;
+    }
+
+    /** Thrown water, side is the direction it flies off to. */
+    static void spray(double x, double y, double z, double sx, double sy, double sz) {
+        Particle drop = spawn(ParticleTypes.SPLASH, x, y, z);
+        if (drop != null) {
+            Compat.speed(drop, sx, sy, sz);
+        }
+    }
+
+    static Particle any(ParticleOptions type, double x, double y, double z) {
+        return spawn(type, x, y, z);
+    }
+
+    static int budget(float count) {
+        return amount(count);
+    }
+
     static void tick(Level level) {
         PLUMES.removeIf(p -> p.age >= p.life);
         Random random = RANDOM;

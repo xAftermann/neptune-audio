@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import woldan.neptuneaudio.Footprints;
+import woldan.neptuneaudio.Glow;
 //? if >=26.1
 //~ import net.minecraft.client.renderer.SubmitNodeCollector;
 //~ import net.minecraft.client.renderer.state.level.LevelRenderState;
@@ -28,11 +29,13 @@ abstract class LevelRendererMixin {
     //~ @Inject(method = "submitBlockDestroyAnimation", at = @At("HEAD"))
     //~ private void neptune$footprints(PoseStack stack, SubmitNodeCollector collector, LevelRenderState state, CallbackInfo ci) {
     //~     Footprints.submit(stack, collector);
+    //~     Glow.submit(stack, collector);
     //~ }
     //? else
     @Inject(method = "renderBlockDestroyAnimation", at = @At("HEAD"))
     private void neptune$footprints(PoseStack stack, MultiBufferSource.BufferSource buffers, LevelRenderState state, CallbackInfo ci) {
         Footprints.render(stack, buffers);
+        Glow.render(stack, buffers);
     }
     //? end
 }
