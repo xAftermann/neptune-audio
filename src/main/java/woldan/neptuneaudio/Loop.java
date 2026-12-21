@@ -11,8 +11,9 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
+//? if >=1.19
 import net.minecraft.util.RandomSource;
+//? end
 
 /** A sound whose volume and place glide. Uses a channel only while it can be heard. */
 final class Loop {
@@ -42,7 +43,7 @@ final class Loop {
 
     /** Call this every tick, 0 lets the sound fade out. */
     void aim(float volume) {
-        goal = Mth.clamp(volume, 0.0F, 1.0F);
+        goal = Num.clamp(volume, 0.0F, 1.0F);
         if (wait > 0) {
             wait--;
         }
@@ -58,7 +59,7 @@ final class Loop {
 
     /** Starts a sound that ends by itself. */
     void once(float volume) {
-        goal = Mth.clamp(volume, 0.0F, 1.0F);
+        goal = Num.clamp(volume, 0.0F, 1.0F);
         if (goal > SILENT) {
             start(goal);
         }
@@ -78,16 +79,31 @@ final class Loop {
 
     private final class Voice extends AbstractTickableSoundInstance {
         private Voice(float loud) {
+            //? if >=1.19
             super(event, Loop.this.source, RandomSource.create());
+            //? else
+            //~ super(event, Loop.this.source);
+            //? end
             this.volume = loud;
             this.looping = endless;
             this.relative = !placed;
             this.attenuation = placed ? SoundInstance.Attenuation.LINEAR : SoundInstance.Attenuation.NONE;
             if (placed) {
-                this.x = goalX;
-                this.y = goalY;
-                this.z = goalZ;
+                move(goalX, goalY, goalZ);
             }
+        }
+
+        /** Before 1.16 the place of a sound was kept in floats. */
+        private void move(double toX, double toY, double toZ) {
+            //? if >=1.16
+            x = toX;
+            y = toY;
+            z = toZ;
+            //? else
+            //~ x = (float) toX;
+            //~ y = (float) toY;
+            //~ z = (float) toZ;
+            //? end
         }
 
         @Override
@@ -97,15 +113,17 @@ final class Loop {
 
         @Override
         public void tick() {
-            volume = Mth.lerp(step, volume, goal);
+            volume = Num.lerp(step, volume, goal);
             if (placed) {
-                x = Mth.lerp(0.2, x, goalX);
-                y = Mth.lerp(0.2, y, goalY);
-                z = Mth.lerp(0.2, z, goalZ);
+                move(Num.lerp(0.2, x, goalX), Num.lerp(0.2, y, goalY), Num.lerp(0.2, z, goalZ));
             }
             // Replaced by a newer voice, or too quiet to hear
             if (voice != this || goal <= SILENT && volume <= SILENT) {
+                //? if >=1.16
                 stop();
+                //? else
+                //~ stopped = true;
+                //? end
             }
         }
     }

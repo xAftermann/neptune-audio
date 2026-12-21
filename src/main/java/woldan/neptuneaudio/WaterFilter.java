@@ -81,16 +81,16 @@ public final class WaterFilter {
         if (!ready) {
             return;
         }
-        if (mix.gain() >= 1.0F && mix.high() >= 1.0F) {
+        if (mix.gain >= 1.0F && mix.high >= 1.0F) {
             AL10.alSourcei(source, EXTEfx.AL_DIRECT_FILTER, EXTEfx.AL_FILTER_NULL);
         } else {
-            EXTEfx.alFilterf(direct, EXTEfx.AL_LOWPASS_GAIN, mix.gain());
-            EXTEfx.alFilterf(direct, EXTEfx.AL_LOWPASS_GAINHF, mix.high());
+            EXTEfx.alFilterf(direct, EXTEfx.AL_LOWPASS_GAIN, mix.gain);
+            EXTEfx.alFilterf(direct, EXTEfx.AL_LOWPASS_GAINHF, mix.high);
             AL10.alSourcei(source, EXTEfx.AL_DIRECT_FILTER, direct);
         }
         if (echo) {
-            if (mix.echo() > 0.0F) {
-                EXTEfx.alFilterf(send, EXTEfx.AL_LOWPASS_GAIN, mix.echo());
+            if (mix.echo > 0.0F) {
+                EXTEfx.alFilterf(send, EXTEfx.AL_LOWPASS_GAIN, mix.echo);
                 EXTEfx.alFilterf(send, EXTEfx.AL_LOWPASS_GAINHF, 0.3F);
                 AL11.alSource3i(source, EXTEfx.AL_AUXILIARY_SEND_FILTER, slot, 0, send);
             } else {

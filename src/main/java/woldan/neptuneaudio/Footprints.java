@@ -5,25 +5,38 @@
  */
 package woldan.neptuneaudio;
 
+//? if >=1.15
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+//? end
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.LightTexture;
+//? if >=1.15
+//? if >=26.1
+//~ import net.minecraft.client.renderer.SubmitNodeCollector;
+//~ import net.minecraft.client.renderer.rendertype.RenderTypes;
+//? elif >=1.21.11
+//~ import net.minecraft.client.renderer.MultiBufferSource;
+//~ import net.minecraft.client.renderer.rendertype.RenderType;
+//~ import net.minecraft.client.renderer.rendertype.RenderTypes;
+//? else
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+//? end
+//? end
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+//? if >=1.21.11
+//~ import net.minecraft.resources.Identifier;
+//? else
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.world.level.biome.Biome;
+//? end
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -46,12 +59,19 @@ public final class Footprints {
 
     // The atlas holds the print sixteen times, weaker from left to right. This blend knows no transparency.
     private static final int STAGES = 16;
-    private static final ResourceLocation ATLAS =
-            ResourceLocation.fromNamespaceAndPath(NeptuneAudio.ID, "textures/footprints.png");
+    /** Ground that keeps a print, by name, some of it is not in the older versions. */
+    private static final java.util.Set<String> SOFT = new java.util.HashSet<>(java.util.Arrays.asList(
+            "sand", "red_sand", "suspicious_sand", "snow", "snow_block", "powder_snow", "mud"));
+    private static final int FULL_BRIGHT = 0xF000F0;
+    //? if >=1.21.11
+    //~ private static final Identifier ATLAS = Compat.id("textures/footprints.png");
+    //? else
+    private static final ResourceLocation ATLAS = Compat.id("textures/footprints.png");
+    //? end
 
     private static final Print[] PRINTS = new Print[MOST];
     private static final Map<Integer, Walk> WALKS = new HashMap<>();
-    private static ClientLevel world;
+    private static Level world;
     private static int next;
     private static int ticks;
 
@@ -83,6 +103,11 @@ public final class Footprints {
     }
 
     static void tick(Minecraft game) {
+        //? if <1.15
+        //~ if (game != null) {
+        //~     return; // 1.14 still draws with the old fixed pipeline, prints are left out there
+        //~ }
+        //? end
         if (game.level != world || !Config.Toggle.FOOTPRINTS.on()) {
             clear();
             world = game.level;
@@ -91,8 +116,8 @@ public final class Footprints {
             return;
         }
         ticks++;
-        Vec3 eye = game.gameRenderer.getMainCamera().getPosition();
-        for (AbstractClientPlayer player : world.players()) {
+        Vec3 eye = Compat.eye();
+        for (AbstractClientPlayer player : Compat.players()) {
             if (player.distanceToSqr(eye) < RANGE * RANGE) {
                 follow(player);
             }
@@ -114,7 +139,7 @@ public final class Footprints {
         walk.seen = true;
         Vec3 last = walk.last == null ? pos : walk.last;
         walk.last = pos;
-        boolean ground = player.onGround() && !player.isPassenger() && !player.isSpectator() && !player.isInvisible();
+        boolean ground = Compat.onGround(player) && !player.isPassenger() && !player.isSpectator() && !player.isInvisible();
         double step = Math.hypot(pos.x - last.x, pos.z - last.z);
         if (!ground || step > 2.0) {
             walk.fall = Math.max(walk.fall, last.y - pos.y);
@@ -129,7 +154,7 @@ public final class Footprints {
         walk.ground = true;
         walk.fall = 0.0;
         walk.way += step;
-        double stride = player.isShiftKeyDown() ? 0.5 : player.isSprinting() ? 1.05 : 0.75;
+        double stride = Compat.sneaking(player) ? 0.5 : player.isSprinting() ? 1.05 : 0.75;
         if (walk.way >= stride) {
             walk.way = 0.0;
             walk.left = !walk.left;
@@ -206,7 +231,7 @@ public final class Footprints {
                 double t = da / (da - db);
                 double[] c = new double[4];
                 for (int k = 0; k < 4; k++) {
-                    c[k] = Mth.lerp(t, a[k], b[k]);
+                    c[k] = Num.lerp(t, a[k], b[k]);
                 }
                 out.add(c);
             }
@@ -216,7 +241,7 @@ public final class Footprints {
 
     /** Snow layers lie in the cell of the feet, everything else below it. */
     private static BlockPos ground(double x, double y, double z) {
-        BlockPos feet = BlockPos.containing(x, y + 0.01, z);
+        BlockPos feet = Compat.pos(x, y + 0.01, z);
         if (!Double.isNaN(top(feet))) {
             return feet;
         }
@@ -226,9 +251,7 @@ public final class Footprints {
     /** Height of the visible top of soft ground, NaN for anything else or when something covers it. */
     private static double top(BlockPos pos) {
         BlockState state = world.getBlockState(pos);
-        boolean soft = state.is(Blocks.SAND) || state.is(Blocks.RED_SAND) || state.is(Blocks.SUSPICIOUS_SAND)
-                || state.is(Blocks.SNOW) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.POWDER_SNOW)
-                || state.is(Blocks.MUD);
+        boolean soft = SOFT.contains(Compat.name(state));
         if (!soft) {
             return Double.NaN;
         }
@@ -238,7 +261,7 @@ public final class Footprints {
         }
         BlockPos above = pos.above();
         BlockState cover = world.getBlockState(above);
-        boolean hidden = cover.is(Blocks.SNOW) || !cover.getCollisionShape(world, above).isEmpty();
+        boolean hidden = cover.getBlock() == Blocks.SNOW || !cover.getCollisionShape(world, above).isEmpty();
         return hidden ? Double.NaN : pos.getY() + shape.max(Direction.Axis.Y);
     }
 
@@ -271,36 +294,62 @@ public final class Footprints {
         if (!world.isRaining() || world.getHeight(Heightmap.Types.MOTION_BLOCKING, above.getX(), above.getZ()) > above.getY()) {
             return 1.0F;
         }
-        Biome.Precipitation weather = world.getBiome(above).value().getPrecipitationAt(above);
-        return weather == Biome.Precipitation.RAIN ? 3.0F : weather == Biome.Precipitation.SNOW ? 1.8F : 1.0F;
+        int weather = Compat.weather(world, above);
+        return weather == 1 ? 3.0F : weather == 2 ? 1.8F : 1.0F;
     }
 
-    static void render(WorldRenderContext context) {
-        PoseStack stack = context.matrixStack();
-        MultiBufferSource buffers = context.consumers();
-        if (world == null || stack == null || buffers == null || !Config.Toggle.FOOTPRINTS.on()) {
-            return;
+    /** True when at least one print is close enough to be drawn. */
+    private static boolean visible(Vec3 eye) {
+        if (world == null || !Config.Toggle.FOOTPRINTS.on()) {
+            return false;
         }
-        RenderType type = RenderType.crumbling(ATLAS);
-        VertexConsumer out = null;
-        Vec3 eye = context.camera().getPosition();
         for (Print print : PRINTS) {
-            if (print == null || print.at.distanceToSqr(eye) > 4.0 * RANGE * RANGE || eye.y < print.at.y) {
-                continue;
+            if (print != null && print.at.distanceToSqr(eye) <= 4.0 * RANGE * RANGE && eye.y >= print.at.y) {
+                return true;
             }
-            if (out == null) {
-                out = buffers.getBuffer(type);
-            }
-            draw(out, stack.last(), print, print.at.subtract(eye));
         }
-        if (out != null && buffers instanceof MultiBufferSource.BufferSource source) {
-            source.endBatch(type);
+        return false;
+    }
+
+    //? if >=1.15
+    private static void drawAll(VertexConsumer out, PoseStack.Pose pose, Vec3 eye) {
+        for (Print print : PRINTS) {
+            if (print != null && print.at.distanceToSqr(eye) <= 4.0 * RANGE * RANGE && eye.y >= print.at.y) {
+                draw(out, pose, print, print.at.subtract(eye));
+            }
         }
     }
+
+    //? if >=26.1
+    //~ /** Called where the game hands in the cracks of blocks being broken. */
+    //~ public static void submit(PoseStack stack, SubmitNodeCollector collector) {
+    //~     Vec3 eye = Compat.eye();
+    //~     if (stack != null && collector != null && visible(eye)) {
+    //~         collector.submitCustomGeometry(stack, RenderTypes.crumbling(ATLAS), (pose, out) -> drawAll(out, pose, eye));
+    //~     }
+    //~ }
+    //? else
+    /** Called where the game draws the cracks of blocks being broken, or its debug shapes. */
+    public static void render(PoseStack stack, MultiBufferSource buffers) {
+        Vec3 eye = Compat.eye();
+        if (stack == null || buffers == null || !visible(eye)) {
+            return;
+        }
+        //? if >=1.21.11
+        //~ RenderType type = RenderTypes.crumbling(ATLAS);
+        //? else
+        RenderType type = RenderType.crumbling(ATLAS);
+        //? end
+        drawAll(buffers.getBuffer(type), stack.last(), eye);
+        if (buffers instanceof MultiBufferSource.BufferSource) {
+            ((MultiBufferSource.BufferSource) buffers).endBatch(type);
+        }
+    }
+    //? end
 
     private static void draw(VertexConsumer out, PoseStack.Pose pose, Print print, Vec3 at) {
         // Clear for the first third of its life, then weaker and weaker
-        float fade = Mth.clamp((print.age - 0.3F) / 0.7F, 0.0F, 1.0F);
+        float fade = Num.clamp((print.age - 0.3F) / 0.7F, 0.0F, 1.0F);
         int stage = Math.min((int) (fade * STAGES), STAGES - 1);
         for (double[][] piece : print.pieces) {
             // A fan of quads, the last corner stands twice when their number is odd
@@ -314,10 +363,21 @@ public final class Footprints {
     }
 
     private static void corner(VertexConsumer out, PoseStack.Pose pose, double[] p, Vec3 at, int stage) {
-        out.addVertex(pose, (float) (at.x + p[0]), (float) at.y, (float) (at.z + p[1]))
-                .setColor(255, 255, 255, 255)
-                .setUv((float) ((stage + p[2]) / STAGES), (float) p[3])
-                .setLight(LightTexture.FULL_BRIGHT)
+        float x = (float) (at.x + p[0]);
+        float y = (float) at.y;
+        float z = (float) (at.z + p[1]);
+        float u = (float) ((stage + p[2]) / STAGES);
+        float v = (float) p[3];
+        //? if >=1.21
+        out.addVertex(pose, x, y, z).setColor(255, 255, 255, 255).setUv(u, v).setLight(FULL_BRIGHT)
                 .setNormal(pose, 0.0F, 1.0F, 0.0F);
+        //? elif >=1.20.5
+        //~ out.vertex(pose.pose(), x, y, z).color(255, 255, 255, 255).uv(u, v).uv2(FULL_BRIGHT)
+        //~         .normal(pose, 0.0F, 1.0F, 0.0F).endVertex();
+        //? else
+        //~ out.vertex(pose.pose(), x, y, z).color(255, 255, 255, 255).uv(u, v).uv2(FULL_BRIGHT)
+        //~         .normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
+        //? end
     }
+    //? end
 }

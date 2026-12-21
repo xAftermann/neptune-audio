@@ -8,12 +8,10 @@ package woldan.neptuneaudio;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
-import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 
 /** Players who step, fall or jump into water. */
@@ -31,7 +29,7 @@ final class Dive {
     private static final SoundEvent RUSH = Sounds.event("water.rush");
 
     private static final Map<Integer, Track> TRACKS = new HashMap<>();
-    private static ClientLevel world;
+    private static Level world;
     private static boolean under;
     private static float pressure;
 
@@ -54,8 +52,8 @@ final class Dive {
         if (world == null || game.player == null || game.isPaused() || !Config.Toggle.DIVE.on()) {
             return;
         }
-        Vec3 ear = game.gameRenderer.getMainCamera().getPosition();
-        for (AbstractClientPlayer player : world.players()) {
+        Vec3 ear = Compat.eye();
+        for (AbstractClientPlayer player : Compat.players()) {
             if (!player.isSpectator() && !player.isPassenger() && player.distanceToSqr(ear) < RANGE * RANGE) {
                 follow(player, player == game.player);
             }
@@ -90,11 +88,11 @@ final class Dive {
         // The whole block counts as water for Sound Physics Remastered, so the impact sits just above it
         double top = Math.ceil(surface) + 0.02;
         if (speed < SOFT) {
-            float loud = player.isShiftKeyDown() ? 0.08F : 0.16F + 0.2F * (float) speed;
+            float loud = Compat.sneaking(player) ? 0.08F : 0.16F + 0.2F * (float) speed;
             play(STEP, loud, 0.8F, pos.x, top, pos.z, 0);
             return;
         }
-        float power = (float) Mth.clamp((speed - SOFT) / (HARD - SOFT), 0.0, 1.0);
+        float power = (float) Num.clamp((speed - SOFT) / (HARD - SOFT), 0.0, 1.0);
         play(IMPACT, 0.35F + 0.65F * power, 1.18F - 0.36F * power, pos.x, top, pos.z, 0);
         play(BUBBLES, 0.3F + 0.5F * power, 0.8F - 0.15F * power, pos.x, surface - 0.8, pos.z, 4);
         Foam.splash(world, pos.x, surface, pos.z, 0.3F + 0.7F * power, 0.5F + 0.5F * power);
@@ -106,7 +104,7 @@ final class Dive {
 
     /** The rumble in the ears starts when the head goes under, not when the feet touch the water. */
     private static void listen(Minecraft game) {
-        boolean now = game.gameRenderer.getMainCamera().getFluidInCamera() == FogType.WATER;
+        boolean now = Compat.eyeInWater();
         if (now && !under && pressure > 0.1F) {
             float loud = 0.8F * pressure * Config.Dial.IMPACTS.get();
             Sounds.inEar(RUSH, SoundSource.PLAYERS, loud, 1.1F - 0.25F * pressure);

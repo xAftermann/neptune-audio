@@ -11,26 +11,24 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
-import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** Watches the entities the client already knows and plays a local sound when one of them enters water. */
 public final class WaterImpacts {
+    private static final Random RANDOM = new Random();
     private static final double RANGE = 32.0;
     private static final int PER_TICK = 6;
     private static final int DRY_TICKS = 8;
@@ -50,7 +48,7 @@ public final class WaterImpacts {
     private static final SoundEvent BOTTOM = Sounds.event("water.bottom");
 
     private static final Map<Integer, Track> TRACKS = new HashMap<>();
-    private static ClientLevel world;
+    private static Level world;
 
     /** What a falling block is made of. */
     private enum Kind {
@@ -79,7 +77,20 @@ public final class WaterImpacts {
         }
     }
 
-    private record Impact(Track track, Vec3 pos, double surface, double speed, double distance) {
+    private static final class Impact {
+        final Track track;
+        final Vec3 pos;
+        final double surface;
+        final double speed;
+        final double distance;
+
+        Impact(Track track, Vec3 pos, double surface, double speed, double distance) {
+            this.track = track;
+            this.pos = pos;
+            this.surface = surface;
+            this.speed = speed;
+            this.distance = distance;
+        }
     }
 
     private WaterImpacts() {
@@ -97,9 +108,9 @@ public final class WaterImpacts {
             TRACKS.clear();
             return;
         }
-        Vec3 ear = game.gameRenderer.getMainCamera().getPosition();
+        Vec3 ear = Compat.eye();
         List<Impact> impacts = new ArrayList<>();
-        for (Entity entity : world.entitiesForRendering()) {
+        for (Entity entity : Compat.entities()) {
             if (falls(entity) && entity.distanceToSqr(ear) < RANGE * RANGE) {
                 follow(entity, ear, impacts);
             }
@@ -112,7 +123,7 @@ public final class WaterImpacts {
         TRACKS.values().removeIf(t -> !t.seen);
         TRACKS.values().forEach(t -> t.seen = false);
 
-        impacts.sort(Comparator.comparingDouble(Impact::distance));
+        impacts.sort(Comparator.comparingDouble(i -> i.distance));
         for (Impact impact : impacts.subList(0, Math.min(PER_TICK, impacts.size()))) {
             play(impact);
         }
@@ -120,7 +131,7 @@ public final class WaterImpacts {
 
     private static boolean falls(Entity entity) {
         return entity instanceof ItemEntity || entity instanceof FallingBlockEntity || entity instanceof PrimedTnt
-                || entity instanceof VehicleEntity || entity instanceof Projectile && !(entity instanceof FishingHook);
+                || Compat.vehicle(entity) || entity instanceof Projectile && !"fishing_bobber".equals(Compat.name(entity));
     }
 
     private static void follow(Entity entity, Vec3 ear, List<Impact> impacts) {
@@ -174,7 +185,7 @@ public final class WaterImpacts {
         }
         track.drop = (track.drop + GRAVITY) * DRAG;
         Vec3 next = track.last.add(0.0, -track.drop, 0.0);
-        if (world.getBlockState(BlockPos.containing(next)).blocksMotion()) {
+        if (Compat.solid(world, Compat.pos(next))) {
             track.drop = 0.0;
             return track.last;
         }
@@ -204,7 +215,7 @@ public final class WaterImpacts {
         for (int i = 0; i < 9; i++) {
             double y = pos.y - 0.1;
             float depth = Water.depth(world, pos.x, y, pos.z);
-            boolean solid = depth <= 0.0F && world.getBlockState(BlockPos.containing(pos.x, y, pos.z)).blocksMotion();
+            boolean solid = depth <= 0.0F && Compat.solid(world, Compat.pos(pos.x, y, pos.z));
             if (solid) {
                 // It already lies there as a block, then the water is beside it and ends a little below the top
                 y = Math.floor(y) + 0.5;
@@ -224,18 +235,18 @@ public final class WaterImpacts {
     }
 
     private static Kind kind(Entity entity) {
-        if (!(entity instanceof FallingBlockEntity block)) {
+        if (!(entity instanceof FallingBlockEntity)) {
             return Kind.OTHER;
         }
-        BlockState state = block.getBlockState();
-        if (state.is(BlockTags.ANVIL) || state.requiresCorrectToolForDrops()) {
+        BlockState state = ((FallingBlockEntity) entity).getBlockState();
+        if (state.is(BlockTags.ANVIL) || Compat.needsTool(state)) {
             return Kind.IRON;
         }
-        return state.is(BlockTags.MINEABLE_WITH_SHOVEL) ? Kind.GRAINS : Kind.OTHER;
+        return Compat.tool(state) == Compat.SHOVEL ? Kind.GRAINS : Kind.OTHER;
     }
 
     private static void play(Impact impact) {
-        RandomSource random = world.getRandom();
+        Random random = RANDOM;
         Kind kind = impact.track.kind;
         float weight = impact.track.weight;
         float hit = (float) Math.min(impact.speed / HARDEST, 1.0);
@@ -251,17 +262,18 @@ public final class WaterImpacts {
         } else {
             SoundEvent plop = weight < 0.3F ? LIGHT : weight < 0.62F ? MEDIUM : HEAVY;
             float volume = 0.14F + 0.1F * weight + 0.75F * (float) Math.pow(hit, 0.8) * (0.5F + 0.5F * weight);
-            start(plop, volume, Mth.lerp(weight, 1.25F, 0.82F) * (1.06F - 0.12F * hit), x, top, z, 0);
+            start(plop, volume, Num.lerp(weight, 1.25F, 0.82F) * (1.06F - 0.12F * hit), x, top, z, 0);
         }
         float slap = hit * (kind == Kind.GRAINS ? 0.4F : 0.45F + 0.75F * weight);
         if (slap > 0.25F) {
-            start(SPLASH, slap, Mth.lerp(weight, 1.2F, 0.8F), x, top, z, 0);
+            start(SPLASH, slap, Num.lerp(weight, 1.2F, 0.8F), x, top, z, 0);
         }
         float air = 0.1F + 0.3F * weight + 0.4F * hit;
-        start(BUBBLES, air, Mth.lerp(weight, 1.3F, 0.75F), x, impact.surface - 0.4, z, 2 + random.nextInt(3));
+        start(BUBBLES, air, Num.lerp(weight, 1.3F, 0.75F), x, impact.surface - 0.4, z, 2 + random.nextInt(3));
 
         // Items and arrows already get their drops from the game
-        if (impact.track.entity instanceof FallingBlockEntity block) {
+        if (impact.track.entity instanceof FallingBlockEntity) {
+            FallingBlockEntity block = (FallingBlockEntity) impact.track.entity;
             boolean iron = kind == Kind.IRON;
             float power = iron ? 0.45F + 0.55F * hit : 0.15F + 0.3F * hit;
             Foam.splash(world, x, impact.surface, z, power, 0.6F);

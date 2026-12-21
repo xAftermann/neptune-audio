@@ -8,15 +8,12 @@ package woldan.neptuneaudio;
 import java.util.Arrays;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.SectionPos;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.Vec3;
 
@@ -32,10 +29,9 @@ final class Nearby {
     private static final Loop NEAR = new Loop("portal.near", SoundSource.BLOCKS, true, true, 0.08F);
     private static final Loop BEND = new Loop("portal.enter", SoundSource.BLOCKS, false, false, 0.12F);
 
-    private static final Field FIRES = new Field(14.0F, state -> state.getBlock() instanceof BaseFireBlock
-            || state.getBlock() instanceof CampfireBlock && state.getValue(CampfireBlock.LIT));
-    private static final Field PORTALS = new Field(24.0F, state -> state.is(Blocks.NETHER_PORTAL));
-    private static ClientLevel world;
+    private static final Field FIRES = new Field(14.0F, Compat::burning);
+    private static final Field PORTALS = new Field(24.0F, state -> state.getBlock() == Blocks.NETHER_PORTAL);
+    private static Level world;
     private static int turn;
 
     /** The blocks of one kind in the 27 sections around the listener. */
@@ -64,7 +60,7 @@ final class Nearby {
             owner[slot] = key;
             count[slot] = 0;
             // The palette answers for the whole section, most of them stop here
-            if (section == null || section.hasOnlyAir() || !section.maybeHas(wanted)) {
+            if (!Compat.mayHave(section, wanted)) {
                 return;
             }
             for (int i = 0; i < 4096 && count[slot] < MOST; i++) {
@@ -117,7 +113,7 @@ final class Nearby {
         if (world == null || game.player == null || game.isPaused()) {
             return;
         }
-        Vec3 ear = game.gameRenderer.getMainCamera().getPosition();
+        Vec3 ear = Compat.eye();
         for (int i = 0; i < PER_TICK; i++) {
             scan(ear);
         }
@@ -128,15 +124,10 @@ final class Nearby {
     private static void scan(Vec3 ear) {
         int slot = turn;
         turn = (turn + 1) % SECTIONS;
-        int x = SectionPos.blockToSectionCoord(ear.x) + slot % SIDE - 1;
-        int y = SectionPos.blockToSectionCoord(ear.y) + slot / SIDE % SIDE - 1;
-        int z = SectionPos.blockToSectionCoord(ear.z) + slot / (SIDE * SIDE) - 1;
-        LevelChunkSection section = null;
-        int index = world.getSectionIndexFromSectionY(y);
-        if (index >= 0 && index < world.getSectionsCount() && world.hasChunk(x, z)) {
-            LevelChunk chunk = world.getChunk(x, z);
-            section = chunk.getSection(index);
-        }
+        int x = (Num.floor(ear.x) >> 4) + slot % SIDE - 1;
+        int y = (Num.floor(ear.y) >> 4) + slot / SIDE % SIDE - 1;
+        int z = (Num.floor(ear.z) >> 4) + slot / (SIDE * SIDE) - 1;
+        LevelChunkSection section = Compat.section(world, x, y, z);
         long key = SectionPos.asLong(x, y, z);
         if (Config.Toggle.FIRE.on()) {
             FIRES.scan(slot, key, section);
@@ -173,8 +164,7 @@ final class Nearby {
         FAR.aim(loud * 0.38F);
         NEAR.aim(loud * 0.6F);
         // Whoever steps back out takes the bend with them
-        boolean inside = player.spinningEffectIntensity > 0.0F
-                && player.spinningEffectIntensity >= player.oSpinningEffectIntensity;
+        boolean inside = Compat.portal(player, false) > 0.0F && Compat.portal(player, false) >= Compat.portal(player, true);
         BEND.aim(on && inside ? 0.7F * Config.Dial.PORTAL.get() : 0.0F);
     }
 

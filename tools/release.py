@@ -3,7 +3,7 @@
 # Copyright 2026. All rights reserved.
 """Publishes a version on GitHub: python tools/release.py 1.0.1
 
-Needs a clean commit, a pushed branch, the files in dist and a section for the version in CHANGELOG.md."""
+Needs a clean commit, a pushed branch, every jar of the version in dist and a section for the version in CHANGELOG.md."""
 import re
 import subprocess
 import sys
@@ -32,9 +32,12 @@ def main():
     run("git", "fetch", "origin")
     if run("git", "rev-parse", "HEAD") != run("git", "rev-parse", "@{u}"):
         sys.exit("Dal GitHub'daki ile aynı değil, önce gönder")
-    files = sorted((ROOT / "dist").glob("NeptuneAudio-*.jar"))
-    if len(files) != 1 or f"-{version}+" not in files[0].name:
-        sys.exit("dist içinde bu sürümün tek jar dosyası olmalı")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import buildmod
+    files = [ROOT / "dist" / f"NeptuneAudio-{buildmod.version(t)}.jar" for t in buildmod.TARGETS]
+    missing = [f.name for f in files if not f.is_file()]
+    if buildmod.VERSION != version or missing:
+        sys.exit("dist içinde bu sürümün bütün jarları olmalı: " + ", ".join(missing[:5]))
     print(run("gh", "release", "create", f"v{version}", *map(str, files), "--target", run("git", "rev-parse", "HEAD"),
               "--title", f"NeptuneAudio {version}", "--notes", notes[1].strip()))
 

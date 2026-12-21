@@ -16,8 +16,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.Properties;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.util.Mth;
 
 /** Settings from config/neptune_audio.json. A change of the file works in the running game, no restart needed. */
 public final class Config {
@@ -78,12 +76,12 @@ public final class Config {
         }
 
         void set(float next) {
-            value = Float.isFinite(next) ? Mth.clamp(next, min, max) : usual;
+            value = Float.isFinite(next) ? Num.clamp(next, min, max) : usual;
         }
     }
 
     private static final int CHECK_TICKS = 40;
-    private static final Path FOLDER = FabricLoader.getInstance().getConfigDir();
+    private static final Path FOLDER = Platform.configDir();
     private static final Path FILE = FOLDER.resolve("neptune_audio.json");
     private static FileTime seen;
     private static int ticks;
@@ -120,7 +118,8 @@ public final class Config {
         }
         try {
             Files.createDirectories(FOLDER);
-            Files.writeString(FILE, new GsonBuilder().setPrettyPrinting().create().toJson(json) + "\n");
+            String text = new GsonBuilder().setPrettyPrinting().create().toJson(json) + "\n";
+            Files.write(FILE, text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (IOException e) {
             NeptuneAudio.LOG.warn("Could not write {}", FILE, e);
         }
@@ -131,7 +130,11 @@ public final class Config {
         seen = changed();
         boolean complete = true;
         try (Reader in = Files.newBufferedReader(FILE)) {
-            JsonObject json = JsonParser.parseReader(in).getAsJsonObject();
+            //? if >=1.18
+        JsonObject json = JsonParser.parseReader(in).getAsJsonObject();
+        //? else
+        //~ JsonObject json = new JsonParser().parse(in).getAsJsonObject();
+        //? end
             for (Toggle toggle : Toggle.values()) {
                 JsonElement value = json.get(toggle.key);
                 complete &= value != null;

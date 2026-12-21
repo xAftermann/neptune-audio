@@ -7,7 +7,6 @@ package woldan.neptuneaudio;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 
@@ -20,7 +19,7 @@ public final class Water {
 
     /** Distance from the point up to the surface, 0 outside of water, at most DEEP. */
     public static float depth(Level level, double x, double y, double z) {
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(Mth.floor(x), Mth.floor(y), Mth.floor(z));
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(Num.floor(x), Num.floor(y), Num.floor(z));
         double top = top(level, pos);
         if (y >= top) {
             return 0.0F;

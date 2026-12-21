@@ -5,30 +5,55 @@
  */
 package woldan.neptuneaudio;
 
+//? if fabric
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+//? end
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.Level;
+//? if >=1.18
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+//? else
+//~ import org.apache.logging.log4j.LogManager;
+//~ import org.apache.logging.log4j.Logger;
+//? end
 
+//? if fabric
 public final class NeptuneAudio implements ClientModInitializer {
+//? else
+//~ public final class NeptuneAudio {
+//? end
     public static final String ID = "neptuneaudio";
+    //? if >=1.18
     public static final Logger LOG = LoggerFactory.getLogger("NeptuneAudio");
+    //? else
+    //~ public static final Logger LOG = LogManager.getLogger("NeptuneAudio");
+    //? end
 
-    private static ClientLevel world;
+    private static Level world;
 
+    private static boolean started;
+
+    //? if fabric
     @Override
     public void onInitializeClient() {
+        start();
+    }
+    //? end
+
+    /** Runs once, from Fabric right away and from Forge and NeoForge on the first tick of the client. */
+    private static void start() {
+        if (started) {
+            return;
+        }
+        started = true;
         Config.load();
-        ClientTickEvents.END_CLIENT_TICK.register(NeptuneAudio::tick);
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(Footprints::render);
-        SettingsScreen.register();
         LOG.info("Water acoustics {}", WaterAcoustics.describe());
     }
 
-    private static void tick(Minecraft game) {
+    /** Called by MinecraftMixin at the end of every client tick. */
+    public static void tick(Minecraft game) {
+        start();
         Config.tick();
         HurtSounds.tick(game);
         WaterImpacts.tick(game);

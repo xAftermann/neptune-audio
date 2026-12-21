@@ -12,14 +12,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+//? if >=1.19.4
 import net.minecraft.tags.DamageTypeTags;
+//? end
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+//? if >=1.19.4
 import net.minecraft.world.damagesource.DamageTypes;
+//? end
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
@@ -75,14 +77,14 @@ public final class HurtSounds {
         }
         if (player != self) {
             self = player;
-            lastY = player.getY();
+            lastY = Compat.y(player);
             fallSpeed = 0.0;
             fallAge = FALL_TICKS;
             arrows = player.getArrowCount();
             arrowAge = ARROW_TICKS;
         }
-        double speed = lastY - player.getY();
-        lastY = player.getY();
+        double speed = lastY - Compat.y(player);
+        lastY = Compat.y(player);
         fallAge++;
         // The hit arrives a few ticks after the landing, the fastest moment has to survive until then
         if (speed > 0.0 && speed < 5.0 && (speed >= fallSpeed || fallAge > FALL_TICKS)) {
@@ -128,6 +130,7 @@ public final class HurtSounds {
     }
 
     private static Kind classify(LocalPlayer player, DamageSource cause) {
+        //? if >=1.19.4
         if (cause.is(DamageTypes.LAVA)) {
             return Kind.LAVA;
         }
@@ -169,9 +172,16 @@ public final class HurtSounds {
         // Blows, hunger, the void and walls keep the sound of the game
         boolean clear = cause.getEntity() != null || cause.is(DamageTypes.STARVE) || cause.is(DamageTypes.IN_WALL)
                 || cause.is(DamageTypes.CRAMMING) || cause.is(DamageTypes.DRY_OUT)
+                //? if >=1.20
                 || cause.is(DamageTypes.FELL_OUT_OF_WORLD) || cause.is(DamageTypes.OUTSIDE_BORDER)
                 || cause.is(DamageTypes.GENERIC_KILL);
+                //? else
+                //~ || cause.is(DamageTypes.OUT_OF_WORLD);
+                //? end
         return clear ? null : context(player);
+        //? else
+        //~ return context(player);
+        //? end
     }
 
     /** Guesses from the surroundings, the surest signs first. */
@@ -180,18 +190,17 @@ public final class HurtSounds {
         boolean thorn = false;
         boolean powder = false;
         AABB body = player.getBoundingBox().inflate(0.07);
-        for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(body.minX, body.minY, body.minZ),
-                BlockPos.containing(body.maxX, body.maxY, body.maxZ))) {
-            BlockState state = player.level().getBlockState(pos);
+        for (BlockPos pos : BlockPos.betweenClosed(Compat.pos(body.minX, body.minY, body.minZ),
+                Compat.pos(body.maxX, body.maxY, body.maxZ))) {
+            BlockState state = Compat.level(player).getBlockState(pos);
             if (state.getFluidState().is(FluidTags.LAVA)) {
                 return Kind.LAVA;
             }
-            flame |= state.is(BlockTags.FIRE) || state.is(Blocks.MAGMA_BLOCK)
-                    || state.is(BlockTags.CAMPFIRES) && state.getValue(CampfireBlock.LIT);
-            thorn |= state.is(Blocks.CACTUS) || state.is(Blocks.SWEET_BERRY_BUSH);
-            powder |= state.is(Blocks.POWDER_SNOW);
+            flame |= Compat.burning(state) || state.getBlock() == Blocks.MAGMA_BLOCK;
+            thorn |= state.getBlock() == Blocks.CACTUS || state.getBlock() == Blocks.SWEET_BERRY_BUSH;
+            powder |= "powder_snow".equals(Compat.name(state));
         }
-        if (fallAge <= FALL_TICKS && fallSpeed > 0.6 && player.onGround()) {
+        if (fallAge <= FALL_TICKS && fallSpeed > 0.6 && Compat.onGround(player)) {
             return Kind.FALL;
         }
         if (arrowAge <= ARROW_TICKS) {
@@ -206,7 +215,7 @@ public final class HurtSounds {
         if (player.getAirSupply() <= 0 && player.isUnderWater()) {
             return Kind.DROWN;
         }
-        if (powder && player.isFullyFrozen()) {
+        if (powder && Compat.frozen(player)) {
             return Kind.FREEZE;
         }
         if (player.hasEffect(MobEffects.WITHER)) {
@@ -223,11 +232,11 @@ public final class HurtSounds {
         float pitch = 1.0F;
         if (kind == Kind.FALL) {
             // Four blocks end at about 0.8 blocks per tick, twenty at about 1.6
-            float hard = fallAge <= FALL_TICKS ? (float) Mth.clamp((fallSpeed - 0.65) / 1.1, 0.0, 1.0) : 0.4F;
+            float hard = fallAge <= FALL_TICKS ? (float) Num.clamp((fallSpeed - 0.65) / 1.1, 0.0, 1.0) : 0.4F;
             volume = 0.5F + 0.5F * hard;
             pitch = 1.16F - 0.3F * hard;
         }
-        Sounds.at(kind.event, SoundSource.PLAYERS, volume * Config.Dial.DAMAGE.get(), pitch, player.getX(),
-                player.getEyeY() - 0.3, player.getZ(), 0);
+        Sounds.at(kind.event, SoundSource.PLAYERS, volume * Config.Dial.DAMAGE.get(), pitch, Compat.x(player),
+                Compat.eyeY(player) - 0.3, Compat.z(player), 0);
     }
 }

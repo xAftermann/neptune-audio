@@ -8,32 +8,37 @@ package woldan.neptuneaudio;
 import com.mojang.blaze3d.audio.Channel;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.ChannelAccess;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
-import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import woldan.neptuneaudio.mixin.ChannelSource;
 
 /** Decides how water between a sound and the listener changes it. */
 public final class WaterAcoustics {
     /** Volume, share of the high frequencies and amount of echo. */
-    record Mix(float gain, float high, float echo) {
+    static final class Mix {
         static final Mix DRY = new Mix(1.0F, 1.0F, 0.0F);
+        final float gain;
+        final float high;
+        final float echo;
+
+        Mix(float gain, float high, float echo) {
+            this.gain = gain;
+            this.high = high;
+            this.echo = echo;
+        }
 
         Mix toward(Mix goal, float t) {
-            Mix m = new Mix(Mth.lerp(t, gain, goal.gain), Mth.lerp(t, high, goal.high), Mth.lerp(t, echo, goal.echo));
+            Mix m = new Mix(Num.lerp(t, gain, goal.gain), Num.lerp(t, high, goal.high), Num.lerp(t, echo, goal.echo));
             float left = Math.abs(m.gain - goal.gain) + Math.abs(m.high - goal.high) + Math.abs(m.echo - goal.echo);
             return left < 0.01F ? goal : m;
         }
     }
 
     private static final float SMOOTH = 0.4F;
-    private static final boolean SOUND_PHYSICS = FabricLoader.getInstance().isModLoaded("sound_physics_remastered");
+    private static final boolean SOUND_PHYSICS = Platform.loaded("sound_physics_remastered");
     private static final Map<Integer, Mix> MIXES = new ConcurrentHashMap<>();
 
     private WaterAcoustics() {
@@ -53,10 +58,9 @@ public final class WaterAcoustics {
         if (handle == null || game.level == null || !placed(sound)) {
             return;
         }
-        Camera camera = game.gameRenderer.getMainCamera();
-        Vec3 ear = camera.getPosition();
+                Vec3 ear = Compat.eye();
         float depth = Water.depth(game.level, sound.getX(), sound.getY(), sound.getZ());
-        boolean submerged = camera.isInitialized() && camera.getFluidInCamera() == FogType.WATER;
+        boolean submerged = Compat.eyeInWater();
         double distance = Math.sqrt(ear.distanceToSqr(sound.getX(), sound.getY(), sound.getZ()));
         Mix mix = SOUND_PHYSICS ? tune(depth, submerged) : own(depth, submerged, distance);
         Mix goal = Mix.DRY.toward(mix, strength());
@@ -85,7 +89,7 @@ public final class WaterAcoustics {
         }
         // Steps in a puddle stay clear, the full effect starts about a block and a half below the surface
         Mix below = new Mix(0.75F - 0.2F * deep, 0.1F - 0.06F * deep, 0.12F);
-        return Mix.DRY.toward(below, Mth.clamp(depth / 1.5F, 0.0F, 1.0F));
+        return Mix.DRY.toward(below, Num.clamp(depth / 1.5F, 0.0F, 1.0F));
     }
 
     // Sound Physics Remastered multiplies the highs of every case by the same number, these values bend it
@@ -94,7 +98,7 @@ public final class WaterAcoustics {
             return depth > 0.0F ? new Mix(1.0F, 2.8F, 0.0F) : new Mix(0.6F, 0.4F, 0.0F);
         }
         float deep = depth / Water.DEEP;
-        float shallow = depth > 0.0F ? 1.0F - Mth.clamp(depth / 1.5F, 0.0F, 1.0F) : 0.0F;
+        float shallow = depth > 0.0F ? 1.0F - Num.clamp(depth / 1.5F, 0.0F, 1.0F) : 0.0F;
         return new Mix(1.0F - 0.3F * deep, 1.0F - 0.5F * deep + 4.0F * shallow, 0.0F);
     }
 
@@ -113,11 +117,11 @@ public final class WaterAcoustics {
     }
 
     public static float tunedHigh(int source, float high) {
-        return Mth.clamp(high * MIXES.getOrDefault(source, Mix.DRY).high, 0.0F, 1.0F);
+        return Num.clamp(high * MIXES.getOrDefault(source, Mix.DRY).high, 0.0F, 1.0F);
     }
 
     public static float tunedGain(int source, float gain) {
-        return Mth.clamp(gain * MIXES.getOrDefault(source, Mix.DRY).gain, 0.0F, 1.0F);
+        return Num.clamp(gain * MIXES.getOrDefault(source, Mix.DRY).gain, 0.0F, 1.0F);
     }
 
     public static void forget(int source) {

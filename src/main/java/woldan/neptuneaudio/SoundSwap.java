@@ -24,35 +24,34 @@ public final class SoundSwap {
     /** Client thread, before the game looks at the sound. True drops the sound of the game. */
     public static boolean replace(SoundInstance sound) {
         Minecraft game = Minecraft.getInstance();
-        if (game.level == null || game.player == null || !"minecraft".equals(sound.getLocation().getNamespace())) {
+        if (game.level == null || game.player == null || !"minecraft".equals(Compat.namespace(sound))) {
             return false;
         }
-        String path = sound.getLocation().getPath();
-        return switch (path) {
-            case "item.flintandsteel.use" -> {
+        String path = Compat.path(sound);
+        switch (path) {
+            case "item.flintandsteel.use":
                 if (!Config.Toggle.FLINT.on()) {
-                    yield false;
+                    return false;
                 }
                 strike(game, sound);
-                yield true;
-            }
-            case "block.portal.ambient" -> Config.Toggle.PORTAL.on();
-            case "block.portal.trigger" -> {
+                return true;
+            case "block.portal.ambient":
+                return Config.Toggle.PORTAL.on();
+            case "block.portal.trigger":
                 if (!Config.Toggle.PORTAL.on()) {
-                    yield false;
+                    return false;
                 }
                 Nearby.enter();
-                yield true;
-            }
-            case "block.portal.travel" -> {
+                return true;
+            case "block.portal.travel":
                 if (!Config.Toggle.PORTAL.on()) {
-                    yield false;
+                    return false;
                 }
                 Sounds.inEar(TRAVEL, SoundSource.BLOCKS, 0.6F * Config.Dial.PORTAL.get(), 1.0F);
-                yield true;
-            }
-            default -> Config.Toggle.DAMAGE.on() && HurtSounds.replace(game.player, sound, path);
-        };
+                return true;
+            default:
+                return Config.Toggle.DAMAGE.on() && HurtSounds.replace(game.player, sound, path);
+        }
     }
 
     private static void strike(Minecraft game, SoundInstance sound) {

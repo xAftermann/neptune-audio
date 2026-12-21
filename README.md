@@ -2,7 +2,7 @@
 
 NeptuneAudio, woldan wno91x xafterman xaeonn. Copyright 2026. All rights reserved.
 
-A client side Fabric mod with new water, sea, fire, portal and damage sounds and footprints. It is the companion of [Neptune Shader](https://github.com/xAftermann/neptune-shader) and works without it as well.
+A client side mod for Fabric, Forge and NeoForge with new water, sea, fire, portal and damage sounds and footprints. It is the companion of [Neptune Shader](https://github.com/xAftermann/neptune-shader) and works without it as well.
 
 **[Download](https://github.com/xAftermann/neptune-audio/releases/latest)** | **[Discord](https://discord.gg/6dAdB9UCun)** | **[Neptune Shader](https://github.com/xAftermann/neptune-shader)**
 
@@ -20,8 +20,15 @@ Every part has its own switch under Options, Music & Sounds, NeptuneAudio, and i
 
 ## Install
 
-1. Minecraft 1.21 or 1.21.1 with Fabric Loader 0.16 or newer
-2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and `NeptuneAudio-*.jar` into `.minecraft/mods`
+Pick the jar for your loader and Minecraft version from the release, the file name says both, for example `NeptuneAudio-1.2.0+fabric-1.21-1.21.1.jar`. Put it into `.minecraft/mods`. Nothing else is needed, Fabric API is not required.
+
+| Loader | Minecraft |
+|---|---|
+| Fabric (Loader 0.14 or newer) | 1.14 to 26.4.1 |
+| Forge | 1.17 to 26.4.1 |
+| NeoForge | 1.20.2 to 26.4.1 |
+
+Forge 1.14 to 1.16.5 is not supported, use the Fabric jar there. On 1.14 there are no footprints, everything else works.
 
 The server does not need the mod and the mod sends no packets. It was tested together with Sound Physics Remastered, AmbientSounds 6, Presence Footsteps, Sodium and Iris in singleplayer. Servers are not tested yet.
 
@@ -31,19 +38,21 @@ Questions, bugs, ideas and news about new versions: **https://discord.gg/6dAdB9U
 
 ## Türkçe
 
-Yalnızca istemcide çalışan bir Fabric modu: suya düşme, dalış, deniz, ateş, portal ve hasar için yeni sesler, kumda ve karda ayak izleri. [Neptune Shader](https://github.com/xAftermann/neptune-shader) ile birlikte tasarlandı, onsuz da çalışır.
+Yalnızca istemcide çalışan bir Fabric, Forge ve NeoForge modu: suya düşme, dalış, deniz, ateş, portal ve hasar için yeni sesler, kumda ve karda ayak izleri. [Neptune Shader](https://github.com/xAftermann/neptune-shader) ile birlikte tasarlandı, onsuz da çalışır.
 
-Jar dosyasını Fabric API ile birlikte `.minecraft/mods` klasörüne koy. Ayarlar Müzik ve Sesler ekranındaki NeptuneAudio düğmesindedir.
+Fabric'te 1.14 – 26.4.1, Forge'da 1.17 – 26.4.1, NeoForge'da 1.20.2 – 26.4.1 desteklenir. Loader'ına ve sürümüne uyan jar dosyasını (adında yazar) `.minecraft/mods` klasörüne koy, başka bir şey gerekmez. Fabric API şart değildir. Ayarlar Müzik ve Sesler ekranındaki NeptuneAudio düğmesindedir.
 
 Soru, hata ve öneriler için Discord: **https://discord.gg/6dAdB9UCun**
 
 ## Build
 
 ```
-python tools/buildmod.py
+python tools/buildmod.py              every jar
+python tools/buildmod.py forge-1.21   only some
+python tools/checkmod.py              checks every jar against every release it is for
 ```
 
-It needs a JDK 21 or newer and puts the jar into `dist`. All sounds are synthesized by `tools/watersounds.py` (numpy) and `tools/generate_neptune_sounds.py`, both need ffmpeg. No recordings are used.
+The source in `src` holds the code of every version, lines starting with `//? if` pick the version and loader, see the top of `tools/buildmod.py`. It needs a JDK 25, the builds for old versions also use the Java runtimes the Minecraft launcher installed and a JDK 17. The jars go into `dist`. All sounds are synthesized by `tools/watersounds.py` (numpy) and `tools/generate_neptune_sounds.py`, both need ffmpeg. No recordings are used.
 
 ## License
 
