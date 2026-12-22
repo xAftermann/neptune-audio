@@ -26,7 +26,7 @@ Every part has its own switch under Options, Music & Sounds, NeptuneAudio, and i
 
 ## Install
 
-Pick the jar for your loader and Minecraft version from the release, the file name says both, for example `NeptuneAudio-1.3.0+fabric-1.21-1.21.1.jar`. Put it into `.minecraft/mods`. Nothing else is needed, Fabric API is not required.
+Pick the jar for your loader and Minecraft version from the release, the file name says both, for example `NeptuneAudio-1.4.0+fabric-1.21-1.21.1.jar`. Put it into `.minecraft/mods`. Nothing else is needed, Fabric API is not required.
 
 | Loader | Minecraft |
 |---|---|
@@ -36,7 +36,7 @@ Pick the jar for your loader and Minecraft version from the release, the file na
 
 Forge 1.14 to 1.16.5 is not supported, use the Fabric jar there. On 1.14 there are no footprints, everything else works.
 
-The server does not need the mod and the mod sends no packets. It was tested together with Sound Physics Remastered, AmbientSounds 6, Presence Footsteps, Sodium and Iris in singleplayer. Servers are not tested yet.
+The server does not need the mod and the mod sends no packets to it. Once per start the mod asks Modrinth, or GitHub when Modrinth does not answer, whether a newer version of it or of the Neptune Shader in use is out, and tells only you in the chat. It downloads nothing. Update Notice in the settings or `enableUpdateChecker` in the settings file turns this off, then no request is made. It was tested together with Sound Physics Remastered, AmbientSounds 6, Presence Footsteps, Sodium and Iris in singleplayer. Servers are not tested yet.
 
 ## Discord
 
@@ -48,6 +48,8 @@ Yalnızca istemcide çalışan bir Fabric, Forge ve NeoForge modu: suya düşme,
 
 Fabric'te 1.14 – 26.4.1, Forge'da 1.17 – 26.4.1, NeoForge'da 1.20.2 – 26.4.1 desteklenir. Loader'ına ve sürümüne uyan jar dosyasını (adında yazar) `.minecraft/mods` klasörüne koy, başka bir şey gerekmez. Fabric API şart değildir. Ayarlar Müzik ve Sesler ekranındaki NeptuneAudio düğmesinde ve `config/neptune_client.json` dosyasındadır.
 
+Mod her açılışta bir kez Modrinth'e, o yanıt vermezse GitHub'a yeni sürüm olup olmadığını sorar ve bunu sohbette yalnızca sana gösterir. Hiçbir şey indirmez. Ayarlardaki Güncelleme Bildirimi veya dosyadaki `enableUpdateChecker` kapatılınca hiç istek gitmez.
+
 Soru, hata ve öneriler için Discord: **https://discord.gg/6dAdB9UCun**
 
 ## Build
@@ -56,9 +58,18 @@ Soru, hata ve öneriler için Discord: **https://discord.gg/6dAdB9UCun**
 python tools/buildmod.py              every jar
 python tools/buildmod.py forge-1.21   only some
 python tools/checkmod.py              checks every jar against every release it is for
+gradlew test                          unit tests
 ```
 
 The source in `src` holds the code of every version, lines starting with `//? if` pick the version and loader, see the top of `tools/buildmod.py`. It needs a JDK 25, the builds for old versions also use the Java runtimes the Minecraft launcher installed and a JDK 17. The jars go into `dist`. All sounds are synthesized by `tools/watersounds.py` (numpy) and `tools/generate_neptune_sounds.py`, both need ffmpeg. No recordings are used.
+
+## Release
+
+1. Raise `version` in `version.properties` and write a section in `CHANGELOG.md`, commit and push
+2. `python tools/publish.py` shows what would go where
+3. Push the tag, for example `git tag v1.4.0` and `git push origin v1.4.0`. GitHub Actions tests, builds and publishes on Modrinth, CurseForge and GitHub
+
+Without Actions: copy `.env.example` to `.env`, fill in the tokens and run `python tools/publish.py --build --publish`.
 
 ## License
 

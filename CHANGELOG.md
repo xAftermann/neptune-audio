@@ -2,6 +2,10 @@
 
 NeptuneAudio, woldan wno91x xafterman xaeonn. Copyright 2026. All rights reserved.
 
+## 1.4.0
+
+- One line in your own chat when a newer version of NeptuneAudio or of the Neptune Shader in use is out, with a link to its page. The mod asks Modrinth, or GitHub when Modrinth does not answer, once per start and downloads nothing. `enableUpdateChecker` turns it off, then no request is made
+
 ## 1.3.0
 
 - Lightning: branching arcs drawn as lightning, so shader packs make them glow, and blue white sparks where it hits

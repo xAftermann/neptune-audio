@@ -519,17 +519,16 @@ def main():
     order = [v["id"] for v in releases]
     urls = {v["id"]: v["url"] for v in releases}
     jars = {}
-    for t in buildmod.TARGETS:
-        if args_ and not any(t[0].startswith(a) for a in args_):
-            continue
+    bad = 0
+    for t in buildmod.choose(args_):
         jar = DIST / f"NeptuneAudio-{buildmod.version(t)}.jar"
         if not jar.is_file():
             print(f"{t[0]}: jar yok")
+            bad += 1
             continue
         low, high = buildmod.number(t[3]), buildmod.number(t[4])
         versions = [v for v in order if low <= buildmod.number(v) <= high]
         jars[t[0]] = (t, jar, versions)
-    bad = 0
     for version in order:
         users = [(n, t, j) for n, (t, j, vs) in jars.items() if version in vs]
         if not users:
@@ -549,7 +548,8 @@ def main():
             else:
                 print(f"{name} @ {version}: temiz")
     print("Bitti" if not bad else f"{bad} jar/sürüm çiftinde sorun var")
+    return bad > 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

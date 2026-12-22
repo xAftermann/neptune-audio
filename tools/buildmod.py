@@ -12,6 +12,7 @@ file keeps the whole file to those targets. A condition is a version comparison 
     python tools/buildmod.py              every target
     python tools/buildmod.py fabric-1.21  only the targets whose name starts like this
     python tools/buildmod.py --check      only checks that the source is written for MAIN
+    python tools/buildmod.py --groups     prints the targets in small groups as JSON, for GitHub Actions
 """
 import json
 import os
@@ -19,14 +20,12 @@ import re
 import shutil
 import subprocess
 import sys
-import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 WORK = ROOT / "build" / "targets"
 SOURCE = ROOT / "src" / "main"
-VERSION = "1.3.0"
 LOADER = "0.20.1"
 LOOM = "1.20.2"
 FORGEGRADLE = "7.0.42"
@@ -36,68 +35,22 @@ MIXINGRADLE = "0.7.38"
 # ForgeGradle 6 still runs only on Gradle 8 and a JDK Gradle 8 knows
 GRADLE8 = "8.14.3"
 
+
+def properties(path):
+    """The key=value lines of a properties file."""
+    lines = (line.strip() for line in path.read_text(encoding="utf-8").splitlines())
+    return dict(line.split("=", 1) for line in lines if line and not line.startswith("#"))
+
+
+CENTRAL = properties(ROOT / "version.properties")
+VERSION = CENTRAL["version"]
 # name, loader, version built against, oldest and newest version the jar is for
-TARGETS = [
-    ("fabric-1.14", "fabric", "1.14.4", "1.14", "1.14.4"),
-    ("fabric-1.15", "fabric", "1.15.2", "1.15", "1.15.2"),
-    ("fabric-1.16", "fabric", "1.16.5", "1.16", "1.16.5"),
-    ("fabric-1.17", "fabric", "1.17.1", "1.17", "1.17.1"),
-    ("fabric-1.18", "fabric", "1.18.1", "1.18", "1.18.1"),
-    ("fabric-1.18.2", "fabric", "1.18.2", "1.18.2", "1.18.2"),
-    ("fabric-1.19", "fabric", "1.19.2", "1.19", "1.19.2"),
-    ("fabric-1.19.3", "fabric", "1.19.3", "1.19.3", "1.19.3"),
-    ("fabric-1.19.4", "fabric", "1.19.4", "1.19.4", "1.19.4"),
-    ("fabric-1.20", "fabric", "1.20.1", "1.20", "1.20.1"),
-    ("fabric-1.20.2", "fabric", "1.20.2", "1.20.2", "1.20.2"),
-    ("fabric-1.20.3", "fabric", "1.20.4", "1.20.3", "1.20.4"),
-    ("fabric-1.20.5", "fabric", "1.20.6", "1.20.5", "1.20.6"),
-    ("fabric-1.21", "fabric", "1.21.1", "1.21", "1.21.1"),
-    ("fabric-1.21.2", "fabric", "1.21.3", "1.21.2", "1.21.3"),
-    ("fabric-1.21.4", "fabric", "1.21.4", "1.21.4", "1.21.4"),
-    ("fabric-1.21.5", "fabric", "1.21.5", "1.21.5", "1.21.5"),
-    ("fabric-1.21.6", "fabric", "1.21.8", "1.21.6", "1.21.8"),
-    ("fabric-1.21.9", "fabric", "1.21.10", "1.21.9", "1.21.10"),
-    ("fabric-1.21.11", "fabric", "1.21.11", "1.21.11", "1.21.11"),
-    ("fabric-26.1", "fabric", "26.1.2", "26.1", "26.1.2"),
-    ("fabric-26.2", "fabric", "26.2", "26.2", "26.2"),
-    ("fabric-26.3", "fabric", "26.3", "26.3", "26.3"),
-    ("fabric-26.4", "fabric", "26.4.1", "26.4", "26.4.1"),
-    ("forge-1.17", "forge", "1.17.1", "1.17", "1.17.1"),
-    ("forge-1.18", "forge", "1.18.1", "1.18", "1.18.1"),
-    ("forge-1.18.2", "forge", "1.18.2", "1.18.2", "1.18.2"),
-    ("forge-1.19", "forge", "1.19.2", "1.19", "1.19.2"),
-    ("forge-1.19.3", "forge", "1.19.3", "1.19.3", "1.19.3"),
-    ("forge-1.19.4", "forge", "1.19.4", "1.19.4", "1.19.4"),
-    ("forge-1.20", "forge", "1.20.1", "1.20", "1.20.1"),
-    ("forge-1.20.2", "forge", "1.20.2", "1.20.2", "1.20.2"),
-    ("forge-1.20.3", "forge", "1.20.4", "1.20.3", "1.20.4"),
-    ("forge-1.20.6", "forge", "1.20.6", "1.20.6", "1.20.6"),
-    ("forge-1.21", "forge", "1.21.1", "1.21", "1.21.1"),
-    ("forge-1.21.3", "forge", "1.21.3", "1.21.3", "1.21.3"),
-    ("forge-1.21.4", "forge", "1.21.4", "1.21.4", "1.21.4"),
-    ("forge-1.21.5", "forge", "1.21.5", "1.21.5", "1.21.5"),
-    ("forge-1.21.6", "forge", "1.21.8", "1.21.6", "1.21.8"),
-    ("forge-1.21.9", "forge", "1.21.10", "1.21.9", "1.21.10"),
-    ("forge-1.21.11", "forge", "1.21.11", "1.21.11", "1.21.11"),
-    ("forge-26.1", "forge", "26.1.2", "26.1", "26.1.2"),
-    ("forge-26.2", "forge", "26.2", "26.2", "26.2"),
-    ("forge-26.3", "forge", "26.3", "26.3", "26.3"),
-    ("forge-26.4", "forge", "26.4.1", "26.4", "26.4.1"),
-    ("neoforge-1.20.2", "neoforge", "1.20.2", "1.20.2", "1.20.2"),
-    ("neoforge-1.20.3", "neoforge", "1.20.4", "1.20.3", "1.20.4"),
-    ("neoforge-1.20.5", "neoforge", "1.20.6", "1.20.5", "1.20.6"),
-    ("neoforge-1.21", "neoforge", "1.21.1", "1.21", "1.21.1"),
-    ("neoforge-1.21.2", "neoforge", "1.21.3", "1.21.2", "1.21.3"),
-    ("neoforge-1.21.4", "neoforge", "1.21.4", "1.21.4", "1.21.4"),
-    ("neoforge-1.21.5", "neoforge", "1.21.5", "1.21.5", "1.21.5"),
-    ("neoforge-1.21.6", "neoforge", "1.21.8", "1.21.6", "1.21.8"),
-    ("neoforge-1.21.9", "neoforge", "1.21.10", "1.21.9", "1.21.10"),
-    ("neoforge-1.21.11", "neoforge", "1.21.11", "1.21.11", "1.21.11"),
-    ("neoforge-26.1", "neoforge", "26.1.2", "26.1", "26.1.2"),
-    ("neoforge-26.2", "neoforge", "26.2", "26.2", "26.2"),
-    ("neoforge-26.3", "neoforge", "26.3", "26.3", "26.3"),
-    ("neoforge-26.4", "neoforge", "26.4.1", "26.4", "26.4.1"),
-]
+TARGETS = [(key[7:], key[7:].split("-")[0], *value.split(",")) for key, value in CENTRAL.items() if key.startswith("target.")]
+# The resource pack format of each version built against, from the version.json of the game
+PACKFORMAT = {"1.14.4": 4, "1.15.2": 5, "1.16.5": 6, "1.17.1": 7, "1.18.1": 8, "1.18.2": 8, "1.19.2": 9,
+              "1.19.3": 12, "1.19.4": 13, "1.20.1": 15, "1.20.2": 18, "1.20.4": 22, "1.20.6": 32, "1.21.1": 34,
+              "1.21.3": 42, "1.21.4": 46, "1.21.5": 55, "1.21.8": 64, "1.21.10": 69, "1.21.11": 75,
+              "26.1.2": 84, "26.2": 88, "26.3": 97, "26.4.1": 104}
 # The Forge and NeoForge build each version is compiled against, the newest one there is
 FORGE = {"1.16.5": "36.2.42", "1.17.1": "37.1.1", "1.18.1": "39.1.2", "1.18.2": "40.3.12", "1.19.2": "43.5.2",
          "1.19.3": "44.1.23", "1.19.4": "45.4.5", "1.20.1": "47.4.32", "1.20.2": "48.1.0", "1.20.4": "49.2.13",
@@ -113,7 +66,7 @@ NEOFORGE = {"1.20.4": "20.4.253", "1.20.6": "20.6.144", "1.21.1": "21.1.268",
 MAIN = "fabric-1.21"
 HEADER = "// Neptune Shader\n// woldan wno91x xafterman xaeonn\n// Copyright 2026. All rights reserved.\n\n"
 DESCRIPTION = ("Water, sea, fire, portal and damage sounds, underwater acoustics and footprints for Neptune Shader. "
-               "Client only, sends nothing to servers.")
+               "Client only, sends nothing to game servers.")
 AUTHORS = ["woldan", "wno91x", "xafterman", "xaeonn"]
 
 
@@ -259,20 +212,6 @@ def modstoml(target):
               "[[dependencies.neptuneaudio]]", 'modId = "minecraft"', need, f'versionRange = "[{low},{high}]"',
               'ordering = "NONE"', 'side = "CLIENT"', ""]
     return "\n".join(lines)
-
-
-def packformat(mc):
-    """The resource pack format of a version, read from the game jar Loom keeps."""
-    home = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle")) / "caches" / "fabric-loom"
-    for jar in [home / mc / "minecraft-client.jar", *home.glob(f"minecraftMaven/**/minecraft-client*-{mc}*.jar")]:
-        if jar.is_file():
-            with zipfile.ZipFile(jar) as z:
-                info = json.loads(z.read("version.json"))
-            value = info["pack_version"]
-            if isinstance(value, dict):
-                value = value.get("resource", value.get("resource_major"))
-            return int(value)
-    return None
 
 
 def gradle(target, folder):
@@ -438,20 +377,28 @@ def prepare(target):
     resources = folder / "src" / "main" / "resources"
     shutil.copytree(SOURCE / "resources" / "assets", resources / "assets")
     (resources / "neptuneaudio.mixins.json").write_text(mixins(target, files), encoding="utf-8")
+    # Read by NeptuneUpdateChecker
+    (resources / "neptuneaudio.properties").write_text(f"version={version(target)}\n", encoding="utf-8")
     if target[1] == "fabric":
         (resources / "fabric.mod.json").write_text(fabric(target), encoding="utf-8")
     else:
         (resources / "META-INF").mkdir()
         toml = "neoforge.mods.toml" if target[1] == "neoforge" and number(target[2]) >= (1, 20, 5) else "mods.toml"
         (resources / "META-INF" / toml).write_text(modstoml(target), encoding="utf-8")
-    form = packformat(target[2]) or 34
+    form = PACKFORMAT[target[2]]
     (resources / "pack.mcmeta").write_text(json.dumps({"pack": {
         "pack_format": form, "description": "NeptuneAudio, woldan wno91x xafterman xaeonn"}}, indent=2) + "\n", encoding="utf-8")
     gradle(target, folder)
 
 
+def githubjdks():
+    """The JDKs of a GitHub runner, their places are in JAVA_HOME_17_X64 and the like."""
+    return [Path(home) for key, home in sorted(os.environ.items()) if re.fullmatch(r"JAVA_HOME_\d+_\w+", key)]
+
+
 def jdk(low=25, high=99):
     homes = [Path(os.environ["JAVA_HOME"])] if os.environ.get("JAVA_HOME") else []
+    homes += githubjdks()
     for base in (os.environ.get("ProgramFiles"), "/usr/lib/jvm"):
         if base:
             homes += sorted(Path(base).glob("Eclipse Adoptium/*")) + sorted(Path(base).glob("Java/*")) + sorted(Path(base).glob("*"))
@@ -507,6 +454,7 @@ include {", ".join(repr(t[0]) for t in group)}
     runtimes = [str(p).replace("\\", "/") for p in Path(os.environ.get("APPDATA", "~")).glob(
         ".minecraft/runtime/*/*/*") if (p / "bin").is_dir() and p.name == p.parent.parent.name]
     runtimes += [str(p).replace("\\", "/") for p in (Path.home() / ".gradle" / "neptune-runtimes").glob("*") if (p / "bin").is_dir()]
+    runtimes += [str(p).replace("\\", "/") for p in githubjdks()]
     (root / "gradle.properties").write_text("org.gradle.jvmargs=-Xmx2G\norg.gradle.parallel=false\norg.gradle.workers.max=2\n"
                                             f"org.gradle.java.installations.paths={','.join(runtimes).encode('ascii', 'backslashreplace').decode().replace(chr(92) + 'x', chr(92) + 'u00')}\n", encoding="utf-8")
     home = jdk()
@@ -527,13 +475,30 @@ include {", ".join(repr(t[0]) for t in group)}
     return done.returncode != 0
 
 
+def groups(size=6):
+    """Targets of one family together, so a runner needs only the tools of one loader."""
+    out = []
+    for kind in dict.fromkeys(family(t) for t in TARGETS):
+        names = [t[0] for t in TARGETS if family(t) == kind]
+        out += [{"name": f"{kind}-{i // size + 1}", "targets": " ".join(names[i:i + size])} for i in range(0, len(names), size)]
+    return out
+
+
+def choose(args):
+    """The targets with these names, a text that is no whole name stands for every name that starts with it."""
+    names = {t[0] for t in TARGETS}
+    return [t for t in TARGETS if not args or any(t[0] == a or (a not in names and t[0].startswith(a)) for a in args)]
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if "--groups" in sys.argv:
+        print(json.dumps(groups()))
+        return
     check()
     if "--check" in sys.argv:
         return
-    names = {t[0] for t in TARGETS}
-    chosen = [t for t in TARGETS if not args or any(t[0] == a or (a not in names and t[0].startswith(a)) for a in args)]
+    chosen = choose(args)
     if not chosen:
         sys.exit("Böyle bir hedef yok")
     failed = False

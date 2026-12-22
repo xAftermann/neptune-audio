@@ -55,6 +55,7 @@ public final class NeptuneAudio implements ClientModInitializer {
     public static void tick(Minecraft game) {
         start();
         Config.tick();
+        UpdateNotice.tick(game);
         HurtSounds.tick(game);
         WaterImpacts.tick(game);
         Dive.tick(game);

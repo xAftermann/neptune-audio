@@ -3,3 +3,7 @@ build/
 .gradle/
 run/
 __pycache__/
+.env
+*.zip
+*.jar
+!gradle/wrapper/gradle-wrapper.jar

@@ -1,0 +1,50 @@
+// Neptune Shader
+// woldan wno91x xafterman xaeonn
+// Copyright 2026. All rights reserved.
+
+// Runs the unit tests of the classes that need no game: gradlew test
+plugins {
+    id 'java'
+}
+
+// Not build itself, tools/buildmod.py works there
+layout.buildDirectory = file('build/tests')
+
+repositories {
+    mavenCentral()
+}
+
+sourceSets {
+    main {
+        java {
+            include '**/NeptuneUpdateChecker.java'
+        }
+        resources {
+            exclude '**'
+        }
+    }
+}
+
+dependencies {
+    // The oldest gson the game brings along, 1.14 has this one
+    implementation 'com.google.code.gson:gson:2.8.0'
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:-options'
+}
+
+compileJava {
+    options.release = 8
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+    }
+}

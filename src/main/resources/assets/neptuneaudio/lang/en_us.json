@@ -65,5 +65,7 @@
   "options.neptuneaudio.footprintSeconds": "Prints Last",
   "options.neptuneaudio.stormVolume": "Storm Volume",
   "options.neptuneaudio.combatVolume": "Combat Volume",
-  "options.neptuneaudio.cameraShakeIntensity": "Shake Strength"
+  "options.neptuneaudio.cameraShakeIntensity": "Shake Strength",
+  "options.neptuneaudio.enableUpdateChecker": "Update Notice",
+  "neptuneaudio.update": "[Neptune] New version, click to open:"
 }

@@ -5,6 +5,7 @@
  */
 package woldan.neptuneaudio;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.particle.Particle;
@@ -64,10 +65,12 @@ import net.minecraft.resources.ResourceLocation;
 //? if >=1.21.9
 //~ import net.minecraft.client.particle.SingleQuadParticle;
 //? end
-//? if >=1.19
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-//? else
-//~ import net.minecraft.network.chat.Component;
+//? if >=1.16
+import net.minecraft.network.chat.MutableComponent;
+//? end
+//? if <1.19
 //~ import net.minecraft.network.chat.TextComponent;
 //? end
 
@@ -491,6 +494,48 @@ public final class Compat {
         //~ access.neptune$xd(x);
         //~ access.neptune$yd(y);
         //~ access.neptune$zd(z);
+        //? end
+    }
+
+    private static ClickEvent opens(String link) {
+        //? if >=1.21.5
+        //~ return new ClickEvent.OpenUrl(java.net.URI.create(link));
+        //? else
+        return new ClickEvent(ClickEvent.Action.OPEN_URL, link);
+        //? end
+    }
+
+    /** Puts one line into the own chat, the name of every update is a link. */
+    static void tellUpdates(LocalPlayer player, String start, java.util.List<NeptuneUpdateChecker.Update> updates) {
+        //? if >=1.19
+        MutableComponent line = Component.literal(start + " ").withStyle(ChatFormatting.DARK_AQUA);
+        //? elif >=1.16
+        //~ MutableComponent line = new TextComponent(start + " ").withStyle(ChatFormatting.DARK_AQUA);
+        //? else
+        //~ Component line = new TextComponent(start + " ").withStyle(ChatFormatting.DARK_AQUA);
+        //? end
+        boolean first = true;
+        for (NeptuneUpdateChecker.Update update : updates) {
+            if (!first) {
+                line.append(title(", "));
+            }
+            first = false;
+            String text = update.name + " " + update.version;
+            //? if >=1.19
+            line.append(Component.literal(text).withStyle(s -> s.withClickEvent(opens(update.link))
+                    .withColor(ChatFormatting.AQUA).withUnderlined(true)));
+            //? elif >=1.16
+            //~ line.append(new TextComponent(text).withStyle(s -> s.withClickEvent(opens(update.link))
+            //~         .withColor(ChatFormatting.AQUA).withUnderlined(true)));
+            //? else
+            //~ line.append(new TextComponent(text).withStyle(s -> s.setClickEvent(opens(update.link))
+            //~         .setColor(ChatFormatting.AQUA).setUnderlined(true)));
+            //? end
+        }
+        //? if >=26.1
+        //~ player.sendSystemMessage(line);
+        //? else
+        player.displayClientMessage(line, false);
         //? end
     }
 

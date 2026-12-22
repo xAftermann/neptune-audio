@@ -42,7 +42,8 @@ public final class Config {
         EXPLOSIONS("explosions"),
         SHAKE("cameraShakeEnabled"),
         COMBAT("combatSounds"),
-        ELYTRA("elytraWind");
+        ELYTRA("elytraWind"),
+        UPDATES("enableUpdateChecker");
 
         final String key;
         private volatile boolean on = true;
