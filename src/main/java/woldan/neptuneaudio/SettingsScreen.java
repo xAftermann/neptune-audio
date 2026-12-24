@@ -48,7 +48,7 @@ public final class SettingsScreen extends Screen {
             add(new Slider(x(i), y(i), dial));
             i++;
         }
-        add(Compat.button(width / 2 - 100, Math.min(first() + rows() * ROW + 6, height - 22), 200, 20, I18n.get("gui.done"), b -> onClose()));
+        add(Compat.button(width / 2 - 100, Math.min(first() + rows() * row() + 6, height - 22), 200, 20, I18n.get("gui.done"), b -> onClose()));
     }
 
     private void add(Button button) {
@@ -87,11 +87,16 @@ public final class SettingsScreen extends Screen {
     }
 
     private int y(int i) {
-        return first() + i / columns() * ROW;
+        return first() + i / columns() * row();
     }
 
     private int first() {
-        return Math.max(24, height / 2 - (rows() * ROW + 28) / 2);
+        return Math.max(24, height / 2 - (rows() * row() + 28) / 2);
+    }
+
+    // Rows move closer together on a low window, so the button below stays free
+    private int row() {
+        return Math.max(16, Math.min(ROW, (height - 50) / rows()));
     }
 
     private int top() {

@@ -1,7 +1,8 @@
 # Neptune Shader
 # woldan wno91x xafterman xaeonn
 # Copyright 2026. All rights reserved.
-"""Builds NeptuneAudio for every Minecraft version and loader from the one source in src and puts the jars into dist.
+"""Builds the mod for every Minecraft version and loader from the one source in src and puts the jars into dist.
+Name, id, version and targets are in version.properties, so every Neptune mod has the same copy of this file.
 
 The source holds the code of every version side by side. A line like `//? if >=1.20.5` starts a block that only
 counts for those versions, `//? elif`, `//? else` and `//? end` go on from there. Lines that do not count stay in the
@@ -44,6 +45,8 @@ def properties(path):
 
 CENTRAL = properties(ROOT / "version.properties")
 VERSION = CENTRAL["version"]
+NAME = CENTRAL["name"]
+ID = CENTRAL["id"]
 # name, loader, version built against, oldest and newest version the jar is for
 TARGETS = [(key[7:], key[7:].split("-")[0], *value.split(",")) for key, value in CENTRAL.items() if key.startswith("target.")]
 # The resource pack format of each version built against, from the version.json of the game
@@ -65,8 +68,7 @@ NEOFORGE = {"1.20.4": "20.4.253", "1.20.6": "20.6.144", "1.21.1": "21.1.268",
             "26.3": "26.3.0.119", "26.4.1": "26.4.1.4-beta"}
 MAIN = "fabric-1.21"
 HEADER = "// Neptune Shader\n// woldan wno91x xafterman xaeonn\n// Copyright 2026. All rights reserved.\n\n"
-DESCRIPTION = ("Water, sea, fire, portal and damage sounds, underwater acoustics and footprints for Neptune Shader. "
-               "Client only, sends nothing to game servers.")
+DESCRIPTION = CENTRAL["description"]
 AUTHORS = ["woldan", "wno91x", "xafterman", "xaeonn"]
 
 
@@ -181,22 +183,22 @@ def version(target):
 
 def mixins(target, files):
     names = sorted(rel.stem for rel, text in files if "/mixin/" in rel.as_posix() and "@Mixin" in text)
-    config = {"required": True, "minVersion": "0.8", "package": "woldan.neptuneaudio.mixin",
+    config = {"required": True, "minVersion": "0.8", "package": f"woldan.{ID}.mixin",
               "compatibilityLevel": "JAVA_8", "client": names, "injectors": {"defaultRequire": 1}}
     if family(target) in ("legacyforge", "fg6"):
-        config["refmap"] = "neptuneaudio.refmap.json"
+        config["refmap"] = f"{ID}.refmap.json"
     return json.dumps(config, indent=2) + "\n"
 
 
 def fabric(target):
     name, loader, mc, low, high = target
     return json.dumps({
-        "schemaVersion": 1, "id": "neptuneaudio", "version": version(target), "name": "NeptuneAudio",
+        "schemaVersion": 1, "id": ID, "version": version(target), "name": NAME,
         "description": DESCRIPTION, "authors": AUTHORS, "license": "All-Rights-Reserved", "environment": "client",
-        "entrypoints": {"client": ["woldan.neptuneaudio.NeptuneAudio"]}, "mixins": ["neptuneaudio.mixins.json"],
+        "entrypoints": {"client": [f"woldan.{ID}.{NAME}"]}, "mixins": [f"{ID}.mixins.json"],
         "depends": {"fabricloader": ">=0.14.0", "minecraft": f">={low} <={high}" if low != high else high,
                     "java": f">={java(mc)}"},
-        "suggests": {"sound_physics_remastered": "*"}}, indent=2) + "\n"
+        "suggests": {mod: "*" for mod in CENTRAL.get("suggests", "").split(",") if mod}}, indent=2) + "\n"
 
 
 def modstoml(target):
@@ -206,10 +208,10 @@ def modstoml(target):
     lines = ["# Neptune Shader", "# woldan wno91x xafterman xaeonn", "# Copyright 2026. All rights reserved.",
              'modLoader = "javafml"', 'loaderVersion = "[1,)"', 'license = "All-Rights-Reserved"', ""]
     if loader == "neoforge":
-        lines += ["[[mixins]]", 'config = "neptuneaudio.mixins.json"', ""]
-    lines += ["[[mods]]", 'modId = "neptuneaudio"', f'version = "{version(target)}"', 'displayName = "NeptuneAudio"',
+        lines += ["[[mixins]]", f'config = "{ID}.mixins.json"', ""]
+    lines += ["[[mods]]", f'modId = "{ID}"', f'version = "{version(target)}"', f'displayName = "{NAME}"',
               f'authors = "{", ".join(AUTHORS)}"', f'description = "{DESCRIPTION}"', "",
-              "[[dependencies.neptuneaudio]]", 'modId = "minecraft"', need, f'versionRange = "[{low},{high}]"',
+              f"[[dependencies.{ID}]]", 'modId = "minecraft"', need, f'versionRange = "[{low},{high}]"',
               'ordering = "NONE"', 'side = "CLIENT"', ""]
     return "\n".join(lines)
 
@@ -218,9 +220,9 @@ def gradle(target, folder):
     name, loader, mc, low, high = target
     kind = family(target)
     head = f"""version = "{version(target)}"
-group = 'woldan.neptuneaudio'
+group = 'woldan.{ID}'
 base {{
-    archivesName = 'NeptuneAudio'
+    archivesName = '{NAME}'
 }}
 """
     tail = f"""
@@ -230,12 +232,12 @@ tasks.withType(JavaCompile).configureEach {{
     it.options.compilerArgs << '-Xlint:-options'
 }}
 """
-    manifest = """
-jar {
-    manifest {
-        attributes 'MixinConfigs': 'neptuneaudio.mixins.json'
-    }
-}
+    manifest = f"""
+jar {{
+    manifest {{
+        attributes 'MixinConfigs': '{ID}.mixins.json'
+    }}
+}}
 """
     if kind == "fg6":
         # ForgeGradle 6 compiles Minecraft itself with JavaCompile tasks too, so only ours is touched, and JDK 8
@@ -286,8 +288,8 @@ dependencies {{
 }}
 
 mixin {{
-    add sourceSets.main, 'neptuneaudio.refmap.json'
-    config 'neptuneaudio.mixins.json'
+    add sourceSets.main, '{ID}.refmap.json'
+    config '{ID}.mixins.json'
 }}
 
 jar.finalizedBy('reobfJar')
@@ -303,8 +305,8 @@ legacyForge {{
 }}
 
 mixin {{
-    add sourceSets.main, 'neptuneaudio.refmap.json'
-    config 'neptuneaudio.mixins.json'
+    add sourceSets.main, '{ID}.refmap.json'
+    config '{ID}.mixins.json'
 }}
 
 dependencies {{
@@ -376,9 +378,9 @@ def prepare(target):
         out.write_text(text, encoding="utf-8", newline="\n")
     resources = folder / "src" / "main" / "resources"
     shutil.copytree(SOURCE / "resources" / "assets", resources / "assets")
-    (resources / "neptuneaudio.mixins.json").write_text(mixins(target, files), encoding="utf-8")
-    # Read by NeptuneUpdateChecker
-    (resources / "neptuneaudio.properties").write_text(f"version={version(target)}\n", encoding="utf-8")
+    (resources / f"{ID}.mixins.json").write_text(mixins(target, files), encoding="utf-8")
+    # Read by the update checker
+    (resources / f"{ID}.properties").write_text(f"version={version(target)}\n", encoding="utf-8")
     if target[1] == "fabric":
         (resources / "fabric.mod.json").write_text(fabric(target), encoding="utf-8")
     else:
@@ -387,7 +389,7 @@ def prepare(target):
         (resources / "META-INF" / toml).write_text(modstoml(target), encoding="utf-8")
     form = PACKFORMAT[target[2]]
     (resources / "pack.mcmeta").write_text(json.dumps({"pack": {
-        "pack_format": form, "description": "NeptuneAudio, woldan wno91x xafterman xaeonn"}}, indent=2) + "\n", encoding="utf-8")
+        "pack_format": form, "description": f"{NAME}, woldan wno91x xafterman xaeonn"}}, indent=2) + "\n", encoding="utf-8")
     gradle(target, folder)
 
 
@@ -448,7 +450,7 @@ def run(kind, group, daemon):
     }}
 }}
 
-rootProject.name = 'NeptuneAudio{kind.capitalize()}'
+rootProject.name = '{NAME}{kind.capitalize()}'
 include {", ".join(repr(t[0]) for t in group)}
 """, encoding="utf-8")
     runtimes = [str(p).replace("\\", "/") for p in Path(os.environ.get("APPDATA", "~")).glob(
@@ -507,11 +509,11 @@ def main():
     DIST.mkdir(exist_ok=True)
     made = []
     for target in chosen:
-        for old in DIST.glob(f"NeptuneAudio-{VERSION}+{target[1]}-{target[3]}*.jar"):
-            if old.name in (f"NeptuneAudio-{version(target)}.jar",):
+        for old in DIST.glob(f"{NAME}-{VERSION}+{target[1]}-{target[3]}*.jar"):
+            if old.name in (f"{NAME}-{version(target)}.jar",):
                 old.unlink()
         libs = WORK / family(target) / target[0] / "build" / "libs"
-        jars = [j for j in libs.glob("NeptuneAudio-*.jar") if not j.stem.endswith(("-sources", "-dev", "-all"))]
+        jars = [j for j in libs.glob(f"{NAME}-*.jar") if not j.stem.endswith(("-sources", "-dev", "-all"))]
         if len(jars) == 1:
             shutil.copy2(jars[0], DIST)
             made.append(target[0])

@@ -4,6 +4,7 @@ NeptuneAudio, woldan wno91x xafterman xaeonn. Copyright 2026. All rights reserve
 
 ## 1.4.0
 
+- With Neptune Shader every animal gets a coat of its own: thickness and length of the hair, tone, blotches and on some a spot that stayed bare from birth. Turn it off with `animalVariety`
 - One line in your own chat when a newer version of NeptuneAudio or of the Neptune Shader in use is out, with a link to its page. The mod asks Modrinth, or GitHub when Modrinth does not answer, once per start and downloads nothing. `enableUpdateChecker` turns it off, then no request is made
 
 ## 1.3.0

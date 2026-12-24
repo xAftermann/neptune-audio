@@ -43,7 +43,8 @@ public final class Config {
         SHAKE("cameraShakeEnabled"),
         COMBAT("combatSounds"),
         ELYTRA("elytraWind"),
-        UPDATES("enableUpdateChecker");
+        UPDATES("enableUpdateChecker"),
+        VARIETY("animalVariety");
 
         final String key;
         private volatile boolean on = true;

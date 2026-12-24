@@ -27,6 +27,7 @@ The one text for Modrinth, CurseForge and the README. Change it here first, then
 - Lightning with branching arcs, thunder that arrives later when it is far away, explosions with a shock ring and echo
 - Sword, bow, shield and armor sounds, elytra wind
 - Footprints, fireflies, falling leaves, desert dust, cold breath and cave drips
+- With Neptune Shader every animal gets a coat of its own
 - Every part has its own switch under Options, Music & Sounds, NeptuneAudio
 
 ### Install

@@ -67,5 +67,6 @@
   "options.neptuneaudio.combatVolume": "Combat Volume",
   "options.neptuneaudio.cameraShakeIntensity": "Shake Strength",
   "options.neptuneaudio.enableUpdateChecker": "Update Notice",
-  "neptuneaudio.update": "[Neptune] New version, click to open:"
+  "neptuneaudio.update": "[Neptune] New version, click to open:",
+  "options.neptuneaudio.animalVariety": "Every Animal Its Own"
 }

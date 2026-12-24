@@ -67,5 +67,6 @@
   "options.neptuneaudio.combatVolume": "Savaş Sesi",
   "options.neptuneaudio.cameraShakeIntensity": "Sarsıntı Gücü",
   "options.neptuneaudio.enableUpdateChecker": "Güncelleme Bildirimi",
-  "neptuneaudio.update": "[Neptune] Yeni sürüm çıktı, açmak için tıkla:"
+  "neptuneaudio.update": "[Neptune] Yeni sürüm çıktı, açmak için tıkla:",
+  "options.neptuneaudio.animalVariety": "Her Hayvan Farklı"
 }

@@ -418,9 +418,9 @@ def check(jar, target, g):
     errors = []
     z = zipfile.ZipFile(jar)
     refmap = {}
-    if "neptuneaudio.refmap.json" in z.namelist():
-        refmap = json.loads(z.read("neptuneaudio.refmap.json")).get("mappings", {})
-    config = json.loads(z.read("neptuneaudio.mixins.json"))
+    if f"{buildmod.ID}.refmap.json" in z.namelist():
+        refmap = json.loads(z.read(f"{buildmod.ID}.refmap.json")).get("mappings", {})
+    config = json.loads(z.read(f"{buildmod.ID}.mixins.json"))
     for entry in sorted(n for n in z.namelist() if n.endswith(".class")):
         k = parse(z.read(entry))
         where = k.name.rsplit("/", 1)[-1]
@@ -521,7 +521,7 @@ def main():
     jars = {}
     bad = 0
     for t in buildmod.choose(args_):
-        jar = DIST / f"NeptuneAudio-{buildmod.version(t)}.jar"
+        jar = DIST / f"{buildmod.NAME}-{buildmod.version(t)}.jar"
         if not jar.is_file():
             print(f"{t[0]}: jar yok")
             bad += 1

@@ -22,6 +22,8 @@ A client side mod for Fabric, Forge and NeoForge with new water, sea, fire, port
 - **Elytra:** wind that rises with speed, mist when you fly through the clouds
 - **Air:** falling leaves, fireflies on clear nights, desert dust, Nether embers, violet dust in the End, cold breath, spray off a boat, drips in caves
 
+- **Every animal its own:** with [Neptune Shader](https://github.com/xAftermann/neptune-shader) no two animals of a kind have the same coat
+
 Every part has its own switch under Options, Music & Sounds, NeptuneAudio, and in `config/neptune_client.json`. A `neptune_audio.json` from an older version is taken over once.
 
 ## Install
